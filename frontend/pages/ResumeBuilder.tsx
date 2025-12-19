@@ -40,6 +40,7 @@ import { getSkillSuggestions, normalizeSkill } from '../utils/skillSuggestions';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 import { dummyResumeData } from '../components/templates/dummyResumeData';
+import api from '../services/api';
 
 const LOCAL_STORAGE_KEY = 'resume_builder_data_v1';
 
@@ -110,6 +111,59 @@ function importResumeJSON(setResumeData: (data: ResumeData) => void) {
   input.click();
 }
 
+// Import resume from PDF, DOC, or DOCX file
+async function importResumeFile(
+  setResumeData: (data: ResumeData) => void,
+  setIsImporting: (value: boolean) => void
+) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  
+  input.onchange = async (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    
+    // Validate file size (10MB max)
+    if (file.size > 10 * 1024 * 1024) {
+      notifyError('File size exceeds 10MB limit');
+      return;
+    }
+    
+    setIsImporting(true);
+    const loadingToast = toast.loading('Parsing resume...');
+    
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const response = await api.post('/resume/import', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      
+      toast.dismiss(loadingToast);
+      
+      if (response.data.success) {
+        const importedData = response.data.resumeData as ResumeData;
+        setResumeData(importedData);
+        notifySuccess('Resume imported successfully! Please review and update the extracted data.');
+      } else {
+        notifyError(response.data.message || 'Failed to import resume');
+      }
+    } catch (error: any) {
+      toast.dismiss(loadingToast);
+      console.error('Import error:', error);
+      notifyError(error.response?.data?.message || 'Failed to import resume. Please try again.');
+    } finally {
+      setIsImporting(false);
+    }
+  };
+  
+  input.click();
+}
+
 const ResumeBuilder: React.FC = () => {
   const resumeRef = useRef<HTMLDivElement>(null);
   const templateRailRef = React.useRef<HTMLDivElement | null>(null);
@@ -118,6 +172,7 @@ const ResumeBuilder: React.FC = () => {
   const [templateFocusIndex, setTemplateFocusIndex] = useState(0);
   const [templateOffset, setTemplateOffset] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
 
   const SelectedTemplateComponent = React.useMemo<React.FC<{ resumeData: ResumeData }> | null>(() => {
     const tpl = TEMPLATES.find(t => t.id === resumeTemplate);
@@ -1873,13 +1928,37 @@ const ResumeBuilder: React.FC = () => {
                       {isGenerating ? 'Generating...' : 'Download PDF'}
                     </button>
                     <button
+                      onClick={() => importResumeFile(setResumeData, setIsImporting)}
+                      disabled={isImporting}
+                      className={[
+                        "inline-flex items-center text-sm px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-md",
+                        isImporting
+                          ? "bg-gray-400 text-gray-700 cursor-not-allowed"
+                          : "bg-gradient-to-r from-green-600 to-green-700 text-white hover:from-green-700 hover:to-green-800 hover:shadow-lg"
+                      ].join(' ')}
+                      title="Import resume from PDF, DOC, or DOCX file"
+                    >
+                      {isImporting ? (
+                        <svg className="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                        </svg>
+                      )}
+                      {isImporting ? 'Importing...' : 'Import Resume'}
+                    </button>
+                    <button
                       onClick={() => importResumeJSON(setResumeData)}
                       className="inline-flex items-center text-sm px-4 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 text-white hover:from-purple-700 hover:to-purple-800 transition-all duration-200 shadow-md hover:shadow-lg font-medium"
+                      title="Import from JSON backup"
                     >
                       <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
                       </svg>
-                      Import
+                      Import JSON
                     </button>
                     <button
                       onClick={() => {

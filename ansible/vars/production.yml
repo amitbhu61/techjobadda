@@ -1,0 +1,42 @@
+# Production Environment Variables
+---
+
+# Environment name
+environment_name: production
+
+# Spring Profile
+spring_profile: production
+
+# Server Settings
+domain_name: techjobadda.com
+
+# JVM Settings (larger for production)
+java_heap_min: 512m
+java_heap_max: 1024m
+
+# Feature Flags
+enable_debug: false
+enable_swagger: false
+enable_h2_console: false
+
+# Database
+use_containerized_db: false  # Use managed database in production
+
+# Logging
+log_level: INFO
+
+# SSL
+ssl_enabled: true
+ssl_certificate: /etc/ssl/certs/techjobadda.crt
+ssl_certificate_key: /etc/ssl/private/techjobadda.key
+
+# Rate Limiting
+rate_limit_requests: 30
+rate_limit_period: 60
+
+# Backup
+enable_automated_backup: true
+backup_schedule: "0 2 * * *"
+
+# Monitoring
+enable_apm: true

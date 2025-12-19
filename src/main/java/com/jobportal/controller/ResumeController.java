@@ -6,6 +6,7 @@ import com.jobportal.model.User;
 import com.jobportal.repository.ResumeRepository;
 import com.jobportal.repository.UserRepository;
 import com.jobportal.service.ResumePdfGeneratorService;
+import com.jobportal.service.ResumeParserService;
 import com.jobportal.service.ResumeService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
@@ -13,6 +14,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,9 @@ public class ResumeController {
 
     @Autowired
     private ResumePdfGeneratorService pdfGeneratorService;
+    
+    @Autowired
+    private ResumeParserService resumeParserService;
     
     @Autowired
     private ResumeRepository resumeRepository;
@@ -159,6 +164,65 @@ public class ResumeController {
             return ResponseEntity.badRequest().body(Map.of(
                 "success", false,
                 "message", "Error fetching resumes: " + e.getMessage()
+            ));
+        }
+    }
+
+    /**
+     * Import resume from PDF, DOC, or DOCX file
+     * Parses the document and returns structured resume data
+     */
+    @PostMapping("/import")
+    public ResponseEntity<?> importResume(@RequestParam("file") MultipartFile file) {
+        try {
+            // Validate file
+            if (file.isEmpty()) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Please upload a file"
+                ));
+            }
+            
+            String fileName = file.getOriginalFilename();
+            if (fileName == null) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Invalid file name"
+                ));
+            }
+            
+            // Check file extension
+            String extension = fileName.substring(fileName.lastIndexOf(".") + 1).toLowerCase();
+            if (!extension.equals("pdf") && !extension.equals("doc") && !extension.equals("docx")) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Unsupported file format. Please upload PDF, DOC, or DOCX files."
+                ));
+            }
+            
+            // Check file size (max 10MB)
+            if (file.getSize() > 10 * 1024 * 1024) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "File size exceeds 10MB limit"
+                ));
+            }
+            
+            // Parse the resume
+            Map<String, Object> resumeData = resumeParserService.parseResume(file);
+            
+            return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "Resume imported successfully",
+                "resumeData", resumeData
+            ));
+            
+        } catch (Exception e) {
+            System.err.println("Error importing resume: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Error importing resume: " + e.getMessage()
             ));
         }
     }

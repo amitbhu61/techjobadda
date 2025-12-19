@@ -1,0 +1,60 @@
+# Files to ignore in Docker builds
+
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+*.iml
+
+# Build outputs
+target/
+frontend/node_modules/
+frontend/dist/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+logs/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Documentation
+*.md
+!README.md
+
+# Test files
+**/test/
+**/tests/
+**/__tests__/
+*.test.js
+*.test.ts
+*.spec.js
+*.spec.ts
+
+# CI/CD files (not needed in container)
+Jenkinsfile
+ansible/
+.github/
+.gitlab-ci.yml
+
+# Docker files (avoid nested builds)
+docker-compose*.yml
+.dockerignore
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*~
+
+# Firebase keys (should be mounted as volume)
+**/firebase/*.json
