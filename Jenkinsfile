@@ -6,7 +6,6 @@ pipeline {
     tools {
         jdk 'jdk17'
         maven 'maven'
-        nodejs 'NodeJS-18'
      
     }
     
