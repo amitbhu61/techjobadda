@@ -20,6 +20,10 @@ public class User {
     private String email;
     private String password;
 
+    // Firebase UID for Firebase Auth integration
+    @Column(unique = true)
+    private String firebaseUid;
+
     @ManyToMany(fetch = FetchType.EAGER)
     private Set<Role> roles;
 }
