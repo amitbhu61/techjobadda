@@ -1,0 +1,1954 @@
+// Improve the ResumeBuilder page with enhanced UI/UX, better state management, and additional features.
+/**
+ * ResumeBuilder Page - Enhanced UI/UX, State Management, and Features
+ * - Autosave to localStorage and restore on reload
+ * - Reset/Clear All functionality
+ * - Toast notifications for actions (save, download, errors)
+ * - Improved accessibility (aria-labels, keyboard navigation)
+ * - Responsive tweaks for mobile
+ * - Dark mode support (if Tailwind dark classes available)
+ * - Section progress indicator
+ * Only cosmetic changes: fonts, spacing, borders, heading styles, bullet formatting.
+ * All headings consistent uppercase + thin separator line for ATS clarity.
+ * Fonts chosen from common system stack to avoid missing-font raster issues.
+ * No gradients, icons, or emoji that could hurt parsing.
+ * Lists use real <ul>/<li> with disc bullets (ATS friendly).
+ * Dates and positions remain plain text (no special characters).
+
+  * - Skill input with suggestions and better handling
+  * - Separate soft skills input with suggestions
+ */
+// redesign the ResumeBuilder page and enhanced the UI/UX without changing the internal function or name
+/**
+ * Redesigned ResumeBuilder Page - Enhanced UI/UX
+ * - Modern, clean layout with improved accessibility and responsiveness
+ * - Subtle animations and focus states for better usability
+ * - Sticky sidebar for actions and template selection
+ * - Section progress bar and clear navigation
+ * - Dark mode support (if Tailwind dark classes available)
+ * - Improved mobile experience
+ *  If any section overflows to a new page awkwardly, reduce padding (e.g., 0.65in) or tighten section marginBottom values.
+ */
+// Check code and fix error Note: Internal function names and logic remain unchanged for compatibility 
+
+import React, { useRef, useState, useEffect } from 'react';
+import toast, { Toaster } from 'react-hot-toast';
+import { ResumeData } from '../types/resume';
+import ResumeTemplatesList from '../components/ResumeTemplatesList';
+import { TEMPLATES } from '../components/constants/templates';
+import { getSkillSuggestions, normalizeSkill } from '../utils/skillSuggestions';
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
+import { dummyResumeData } from '../components/templates/dummyResumeData';
+
+const LOCAL_STORAGE_KEY = 'resume_builder_data_v1';
+
+function useResumeAutosave(resumeData: ResumeData, setResumeData: (data: ResumeData) => void) {
+  // Load from localStorage on mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (saved) {
+        setResumeData(JSON.parse(saved));
+       toast.success('Loaded saved resume data.');
+      }
+    } catch {
+      // ignore
+    }
+    // eslint-disable-next-line
+  }, []);
+
+  // Autosave on change
+  useEffect(() => {
+    try {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(resumeData));
+    } catch {
+      // ignore
+    }
+  }, [resumeData]);
+}
+
+function useSectionProgress(sections: { id: string }[], activeSection: string) {
+  const current = sections.findIndex(s => s.id === activeSection) + 1;
+  return { current, total: sections.length, percent: Math.round((current / sections.length) * 100) };
+}
+
+// Toast notification helpers
+function notifySuccess(msg: string) { toast.success(msg); }
+function notifyError(msg: string) { toast.error(msg); }
+
+function exportResumeJSON(resumeData: ResumeData) {
+  const blob = new Blob([JSON.stringify(resumeData, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `resume_${Date.now()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  notifySuccess('Resume exported as JSON.');
+}
+
+function importResumeJSON(setResumeData: (data: ResumeData) => void) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'application/json';
+  input.onchange = (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result as string);
+        setResumeData(data);
+        notifySuccess('Resume imported successfully.');
+      } catch {
+        notifyError('Invalid JSON file.');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+const ResumeBuilder: React.FC = () => {
+  const resumeRef = useRef<HTMLDivElement>(null);
+  const templateRailRef = React.useRef<HTMLDivElement | null>(null);
+  const [activeSection, setActiveSection] = useState('personal');
+  const [resumeTemplate, setResumeTemplate] = useState('classic');
+  const [templateFocusIndex, setTemplateFocusIndex] = useState(0);
+  const [templateOffset, setTemplateOffset] = useState(0);
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const SelectedTemplateComponent = React.useMemo<React.FC<{ resumeData: ResumeData }> | null>(() => {
+    const tpl = TEMPLATES.find(t => t.id === resumeTemplate);
+    return (tpl?.component as React.FC<{ resumeData: ResumeData }>) || null;
+  }, [resumeTemplate]);
+
+  const [resumeData, setResumeData] = useState<ResumeData>({
+    personalInfo: {
+      fullName: '',
+      email: '',
+      phone: '',
+      address: '',
+      profession: '',
+      github: '',
+      linkedIn: '',
+      profileImage: '',
+    },
+    summary: '',
+    experience: [],
+    education: [],
+    skills: [],
+    softSkills: [],
+    hardSkills: [],
+    projects: [],
+    certifications: [],
+    hobbies: '',
+    languages: [],
+    socialMedia: {
+      linkedin: '',
+      instagram: '',
+    },
+  });
+
+  const [skillInput, setSkillInput] = useState('');
+  const [filteredSkills, setFilteredSkills] = useState<ReturnType<typeof getSkillSuggestions>>([]);
+  const [softSkillsInput, setSoftSkillsInput] = useState(''); // single soft skill term now
+  const [filteredSoftSkills, setFilteredSoftSkills] = useState<ReturnType<typeof getSkillSuggestions>>([]);
+  // sync initial soft skills once (after possible localStorage restore)
+  useEffect(() => {
+    setSoftSkillsInput(resumeData.softSkills?.join(', ') || '');
+  }, []); // eslint-disable-line
+
+  // ADD: enable autosave hook (was defined but unused)
+  useResumeAutosave(resumeData, setResumeData);
+
+  // Utility: always keep skills as { name: string }
+  const toSkillObjects = (arr: any[]): { name: string }[] => {
+    const seen = new Set<string>();
+    return arr
+      .map(s => {
+        if (!s) return null;
+        if (typeof s === 'string') return { name: s.trim() };
+        if (typeof s === 'object' && typeof s.name === 'string') return { name: s.name.trim() };
+        return null;
+      })
+      .filter(Boolean)
+      .filter(s => {
+        const k = (s as any).name.toLowerCase();
+        if (!k) return false;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      }) as { name: string }[];
+  };
+
+  // Replace technicalSkills memo (remove soft-skill exclusion)
+  const technicalSkills = React.useMemo(() => {
+    return toSkillObjects(resumeData.skills);
+  }, [resumeData.skills, resumeData.softSkills]);
+
+  const handleSkillInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSkillInput(value);
+    if (!value.trim()) {
+      setFilteredSkills([]);
+      return;
+    }
+    setFilteredSkills(
+      getSkillSuggestions(value, {
+        limit: 10,
+        includeTechnical: true,
+        includeSoft: true,
+        includeIndustry: true,
+        fuzzy: true
+      })
+    );
+  };
+
+  const addSkill = (raw: string) => {
+    const name = normalizeSkill(raw).trim();
+    if (!name) return;
+
+    // Normalize existing skills to objects
+    const existing = toSkillObjects(resumeData.skills || []);
+    if (existing.some(s => s.name.toLowerCase() === name.toLowerCase())) {
+      setSkillInput('');
+      setFilteredSkills([]);
+      return;
+    }
+
+    const updated: { name: string }[] = [...existing, { name }];
+    setResumeData({ ...resumeData, skills: updated });
+    setSkillInput('');
+    setFilteredSkills([]);
+  };
+
+  const removeSkill = (skillToRemove: { name: string }) => {
+    const target = skillToRemove.name.toLowerCase();
+    const existing = toSkillObjects(resumeData.skills || []);
+    const newSkills = existing.filter(s => s.name.toLowerCase() !== target);
+    const newSoft = (resumeData.softSkills || []).filter(s => s.toLowerCase() !== target);
+    setResumeData({ ...resumeData, skills: newSkills, softSkills: newSoft });
+  };
+
+  const handleSkillKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (filteredSkills.length) {
+        addSkill(filteredSkills[0].name);
+      } else if (skillInput.trim()) {
+        addSkill(skillInput.trim());
+      }
+    }
+  };
+
+  // Adjust commitSoftSkills to ONLY set softSkills (kept for compatibility when called elsewhere)
+  const commitSoftSkills = (raw: string) => {
+    const tokens = raw
+      .split(',')
+      .map(s => normalizeSkill(s).trim())
+      .filter(Boolean);
+    const unique = Array.from(new Set(tokens.map(t => t.toLowerCase()))).map(
+      lower => tokens.find(t => t.toLowerCase() === lower) as string
+    );
+    setResumeData(prev => ({ ...prev, softSkills: unique }));
+  };
+
+  // NEW soft skill handlers
+  const handleSoftSkillInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setSoftSkillsInput(value);
+    if (!value.trim()) {
+      setFilteredSoftSkills([]);
+      return;
+    }
+    setFilteredSoftSkills(
+      getSkillSuggestions(value, {
+        limit: 10,
+        includeTechnical: false,
+        includeSoft: true,
+        includeIndustry: false,
+        fuzzy: true
+      })
+      // filter out already selected soft skills
+      .filter(s => !resumeData.softSkills.some(ss => ss.toLowerCase() === s.name.toLowerCase()))
+    );
+  };
+
+  const addSoftSkill = (raw: string) => {
+    const name = normalizeSkill(raw).trim();
+    if (!name) return;
+    if (resumeData.softSkills.some(s => s.toLowerCase() === name.toLowerCase())) {
+      setSoftSkillsInput('');
+      setFilteredSoftSkills([]);
+      return;
+    }
+    setResumeData(prev => ({
+      ...prev,
+      softSkills: [...prev.softSkills, name]
+    }));
+    setSoftSkillsInput('');
+    setFilteredSoftSkills([]);
+  };
+
+  const removeSoftSkill = (name: string) => {
+    setResumeData(prev => ({
+      ...prev,
+      softSkills: prev.softSkills.filter(s => s.toLowerCase() !== name.toLowerCase())
+    }));
+  };
+
+  const handleSoftSkillKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (filteredSoftSkills.length) {
+        addSoftSkill(filteredSoftSkills[0].name);
+      } else if (softSkillsInput.trim()) {
+        addSoftSkill(softSkillsInput.trim());
+      }
+    }
+  };
+
+  const sections = [
+    { id: 'personal', label: 'Personal Info' },
+    { id: 'summary', label: 'Summary' },
+    { id: 'skills', label: 'Skills' },
+    { id: 'education', label: 'Education' },
+    { id: 'experience', label: 'Experience' },
+    { id: 'projects', label: 'Projects' },
+    { id: 'certifications', label: 'Certifications' },
+    { id: 'languages', label: 'Languages' },
+  ];
+
+  /* ------------------------------------------------------------------
+     Template rail helpers (alias existing state names to new UI code)
+     ------------------------------------------------------------------ */
+  type TemplateCard = {
+    id: string;
+    label: string;
+    description: string;
+    tagline?: string;
+    component: React.FC<{ resumeData: ResumeData }>;
+  };
+
+  // Source list (map TEMPLATES to TemplateCard format with proper names)
+  const templateCards: TemplateCard[] = TEMPLATES.map(template => ({
+    id: template.id,
+    label: template.name, // Use proper template names from templates.ts
+    description: template.description,
+    tagline: template.description.split('.')[0], // Use first sentence as tagline
+    component: template.component
+  }));
+
+  // Alias names expected by new template rail UI
+  const selectedTemplate = resumeTemplate;
+  const setSelectedTemplate = (id: string) => setResumeTemplate(id);
+
+  // Ensure templateFocusIndex stays valid when template list changes
+  useEffect(() => {
+    if (templateFocusIndex >= Math.min(3, templateCards.length - templateOffset)) {
+      setTemplateFocusIndex(0);
+    }
+  }, [templateCards.length, templateFocusIndex, templateOffset]);
+
+  // Mock minimal data used ONLY for tiny template preview (do not alter user resume)
+  const previewDataMock: ResumeData = React.useMemo(() => ({
+    ...resumeData,
+    summary: resumeData.summary?.slice(0, 260),
+    experience: (resumeData.experience || []).slice(0, 1),
+    education: (resumeData.education || []).slice(0, 1),
+    projects: (resumeData.projects || []).slice(0, 1)
+  }), [resumeData]);
+
+  // Always use dummy data for rich template previews
+  const previewTemplateData = dummyResumeData;
+
+  // --- Merge soft + technical skills ONLY for rendering / PDF (do not alter stored technical vs soft separation)
+  const mergedSkillsForRender = React.useMemo(() => {
+    const tech = (resumeData.skills || []).map((s: any) =>
+      typeof s === 'string' ? s.trim() : (s?.name || '').trim()
+    ).filter(Boolean);
+    const soft = (resumeData.softSkills || []).map(s => s.trim()).filter(Boolean);
+    const seen = new Set<string>();
+    const merged: string[] = [];
+    [...tech, ...soft].forEach(s => {
+      const k = s.toLowerCase();
+      if (!seen.has(k)) {
+        seen.add(k);
+        merged.push(s);
+      }
+    });
+    return merged;
+  }, [resumeData.skills, resumeData.softSkills]);
+
+  // Render-safe resumeData with merged skills (name objects to satisfy templates expecting objects)
+  const renderResumeData = React.useMemo<ResumeData>(() => ({
+    ...resumeData,
+    skills: mergedSkillsForRender.map(name => ({ name }))
+  }), [resumeData, mergedSkillsForRender]);
+
+  // --- PDF DOWNLOAD HANDLER (handleDownloadPDF) ---
+ const handleDownloadPDF = async () => {
+  if (isGenerating) return;
+
+  setIsGenerating(true);
+  toast.loading('Generating professional PDF...', { duration: 3000 });
+
+  try {
+    const node = document.getElementById('resume-pdf-content');
+    if (!node) {
+      toast.error('Resume content not found. Please try refreshing the page.');
+      return;
+    }
+
+    const pageEl = (node.querySelector('.resume-page') as HTMLElement) || (node as HTMLElement);
+    const clone = pageEl.cloneNode(true) as HTMLElement;
+    clone.style.boxShadow = 'none';
+    clone.style.borderRadius = '0';
+
+    const sandbox = document.createElement('div');
+    sandbox.style.position = 'fixed';
+    sandbox.style.left = '-10000px';
+    sandbox.style.top = '0';
+    sandbox.style.background = '#ffffff';
+    sandbox.appendChild(clone);
+    document.body.appendChild(sandbox);
+
+    await new Promise(requestAnimationFrame);
+    if (document.fonts && document.fonts.ready) {
+      await document.fonts.ready;
+    }
+
+    const waitForImages = async (root: HTMLElement) => {
+      const imgs = Array.from(root.querySelectorAll('img')) as HTMLImageElement[];
+      await Promise.all(
+        imgs.map(img =>
+          new Promise<void>(resolve => {
+            if (img.complete) return resolve();
+            const onDone = () => {
+              img.removeEventListener('load', onDone);
+              img.removeEventListener('error', onDone);
+              resolve();
+            };
+            img.addEventListener('load', onDone);
+            img.addEventListener('error', onDone);
+          })
+        )
+      );
+    };
+    await waitForImages(clone);
+
+    const canvas = await html2canvas(clone, {
+      scale: 2.5, // Higher DPI for professional quality
+      backgroundColor: '#ffffff',
+      useCORS: true,
+      allowTaint: false,
+      logging: false
+    });
+
+    document.body.removeChild(sandbox);
+
+    const JPEG_QUALITY = 0.95; // Sharp clarity
+    const imgData = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+
+    const pdf = new jsPDF({
+      orientation: 'portrait',
+      unit: 'pt',
+      format: 'letter',
+      compress: true
+    });
+
+    pdf.setProperties({
+      title: `${resumeData.personalInfo.fullName || 'Professional'} Resume`,
+      subject: 'Professional Resume',
+      author: resumeData.personalInfo.fullName || 'Resume Builder',
+      keywords: 'resume, professional, career',
+      creator: 'Professional Resume Builder'
+    });
+
+    const pageWidth = pdf.internal.pageSize.getWidth();
+    const pageHeight = pdf.internal.pageSize.getHeight();
+
+    const topMargin = 20;
+    const sideMargin = 20;
+    const bottomMargin = 20;
+
+    const contentWidth = pageWidth - sideMargin * 2;
+    const contentHeight = pageHeight - topMargin - bottomMargin;
+
+    const scale = contentWidth / canvas.width;
+    const scaledWidth = contentWidth;
+    const scaledHeight = canvas.height * scale;
+
+    const xOffset = sideMargin;
+    const yOffset = topMargin;
+
+    if (scaledHeight <= contentHeight) {
+      pdf.addImage(imgData, 'JPEG', xOffset, yOffset, scaledWidth, scaledHeight, undefined, 'MEDIUM');
+    } else {
+      let currentY = 0;
+      const pageContentHeight = contentHeight;
+      const sourcePageHeight = canvas.height * (pageContentHeight / scaledHeight);
+
+      while (currentY < canvas.height) {
+        if (currentY > 0) pdf.addPage();
+        const remainingHeight = canvas.height - currentY;
+        const sliceHeight = Math.min(sourcePageHeight, remainingHeight);
+
+        const sliceCanvas = document.createElement('canvas');
+        sliceCanvas.width = canvas.width;
+        sliceCanvas.height = Math.ceil(sliceHeight);
+        const ctx = sliceCanvas.getContext('2d');
+        if (ctx) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+          ctx.drawImage(canvas, 0, currentY, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+        }
+
+        const sliceImg = sliceCanvas.toDataURL('image/jpeg', JPEG_QUALITY);
+        const sliceScaledHeight = sliceHeight * scale;
+        pdf.addImage(sliceImg, 'JPEG', xOffset, yOffset, scaledWidth, sliceScaledHeight, undefined, 'MEDIUM');
+
+        currentY += sliceHeight;
+      }
+    }
+
+    const fileName = (resumeData.personalInfo.fullName || 'resume')
+      .replace(/\s+/g, '_')
+      .replace(/[^a-z0-9_]/gi, '')
+      .toLowerCase();
+
+    pdf.save(`${fileName}.pdf`);
+    toast.dismiss();
+    toast.success('Professional PDF downloaded successfully!', { duration: 4000 });
+  } catch (e) {
+    console.error('PDF Generation Error:', e);
+    toast.dismiss();
+    toast.error('Failed to generate PDF. Please check your content and try again.');
+  } finally {
+    setIsGenerating(false);
+  }
+};
+
+
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100">
+      <Toaster position="top-right" />
+      {/* Header */}
+      <header className="bg-white shadow-lg border-b border-gray-100">
+        <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-600 to-indigo-700 rounded-full mb-4">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-900 mb-3">
+              Professional Resume Builder
+            </h1>
+            <div className="w-24 h-1 bg-gradient-to-r from-blue-600 to-indigo-700 mx-auto mb-4"></div>
+            <p className="text-lg text-gray-600 max-w-3xl mx-auto leading-relaxed">
+              Create stunning, professional resumes that get you noticed by employers. 
+              <span className="font-semibold text-blue-600"> Choose from expertly designed templates</span> and 
+              <span className="font-semibold text-indigo-600"> download in PDF format instantly</span>.
+            </p>
+            <div className="mt-6 flex justify-center items-center space-x-8 text-sm text-gray-500">
+              <div className="flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+                ATS-Friendly Templates
+              </div>
+              <div className="flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+                Instant PDF Download
+              </div>
+              <div className="flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+                Professional Layouts
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+    {/* Build a full-width responsive component for resume templates */}
+      <main className="max-w-7xl mx-auto py-12 px-4 sm:px-8 lg:px-12">
+        <div className="space-y-12">{/* MAIN CONTAINER START */}
+          {/* TOP SECTION - Form */}
+          <div className="w-full max-w-6xl mx-auto">{/* FORM SECTION START */}
+
+            {/* Progress Bar */}
+            <div className="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+              <div
+                className="bg-blue-600 h-2.5 rounded-full transition-all duration-300"
+                style={{
+                  width: `${Math.round(
+                    ((sections.findIndex(s => s.id === activeSection) + 1) / sections.length) * 100
+                  )}%`
+                }}
+              />
+            </div>
+
+            {/* Section Tabs */}
+            <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden mb-6">
+              <div className="bg-gradient-to-r from-gray-50 to-gray-100 px-6 py-4 border-b border-gray-200">
+                <h2 className="text-lg font-semibold text-gray-800 flex items-center">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-blue-600 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                  </svg>
+                  Resume Sections
+                </h2>
+              </div>
+              <div className="overflow-x-auto scrollbar-hide bg-white">
+                <div className="flex space-x-2 p-4 min-w-max">
+                  {sections.map(section => (
+                    <button
+                      key={section.id}
+                      role="tab"
+                      aria-selected={activeSection === section.id}
+                      aria-controls={`section-panel-${section.id}`}
+                      tabIndex={0}
+                      onClick={() => setActiveSection(section.id)}
+                      className={`relative px-6 py-3 text-sm font-semibold rounded-xl transition-all duration-300 whitespace-nowrap transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-offset-2
+                        ${activeSection === section.id 
+                          ? 'bg-gradient-to-r from-blue-600 to-indigo-700 text-white shadow-lg shadow-blue-500/25'
+                          : 'text-gray-700 hover:bg-gradient-to-r hover:from-gray-100 hover:to-gray-200 hover:text-gray-900 border border-gray-200'}`}
+                    >
+                      {activeSection === section.id && (
+                        <div className="absolute inset-0 bg-gradient-to-r from-blue-600 to-indigo-700 rounded-xl blur opacity-20"></div>
+                      )}
+                      <span className="relative">{section.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Active Section Form CARD */}
+            <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-8 py-6 border-b border-gray-200">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900 capitalize flex items-center">
+                      <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-indigo-700 rounded-lg flex items-center justify-center mr-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                        </svg>
+                      </div>
+                      {activeSection} Information
+                    </h2>
+                    <p className="text-gray-600 mt-2">Fill in your {activeSection} details to build your professional resume</p>
+                  </div>
+                  <div className="text-right">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      Step {sections.findIndex(s => s.id === activeSection) + 1} of {sections.length}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="p-8">{/* FORM BODY START */}
+
+                {/* Personal Section */}
+                {activeSection === 'personal' && (
+                  <div className="space-y-8">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <label htmlFor="fullName" className="block text-sm font-semibold text-gray-800 mb-1">
+                          Full Name <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          id="fullName"
+                          type="text"
+                          placeholder="Enter your full name"
+                          className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-200 bg-white hover:border-gray-300 focus:outline-none"
+                          value={resumeData.personalInfo.fullName}
+                          onChange={(e) => {
+                            setResumeData(prev => ({
+                              ...prev,
+                              personalInfo: {
+                                ...prev.personalInfo,
+                                fullName: e.target.value,
+                              },
+                            }));
+                          }}
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <label htmlFor="profession" className="block text-sm font-semibold text-gray-800 mb-1">
+                          Profession <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          id="profession"
+                          type="text"
+                          placeholder="e.g., Software Engineer, Marketing Manager"
+                          className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-200 bg-white hover:border-gray-300 focus:outline-none"
+                          value={resumeData.personalInfo.profession}
+                          onChange={(e) => {
+                            setResumeData(prev => ({
+                              ...prev,
+                              personalInfo: {
+                                ...prev.personalInfo,
+                                profession: e.target.value,
+                              },
+                            }));
+                          }}
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <label htmlFor="email" className="block text-sm font-semibold text-gray-800 mb-1">
+                          Email Address <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          id="email"
+                          type="email"
+                          placeholder="your.email@example.com"
+                          className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-200 bg-white hover:border-gray-300 focus:outline-none"
+                          value={resumeData.personalInfo.email}
+                          onChange={(e) => {
+                            setResumeData(prev => ({
+                              ...prev,
+                              personalInfo: {
+                                ...prev.personalInfo,
+                                email: e.target.value,
+                              },
+                            }));
+                          }}
+                        />
+                      </div>
+                      
+                      <div className="space-y-2">
+                        <label htmlFor="phone" className="block text-sm font-semibold text-gray-800 mb-1">
+                          Phone Number
+                        </label>
+                        <input
+                          id="phone"
+                          type="tel"
+                          placeholder="+1 (555) 123-4567"
+                          className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-200 bg-white hover:border-gray-300 focus:outline-none"
+                          value={resumeData.personalInfo.phone}
+                          onChange={(e) => {
+                            setResumeData(prev => ({
+                              ...prev,
+                              personalInfo: {
+                                ...prev.personalInfo,
+                                phone: e.target.value,
+                              },
+                            }));
+                          }}
+                        />
+                      </div>
+                      
+                      <div className="space-y-1">
+                        <label htmlFor="address" className="block text-sm font-medium text-gray-700">
+                          Location/Address
+                        </label>
+                        <input
+                          id="address"
+                          type="text"
+                          placeholder="San Francisco, CA"
+                          className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                          value={resumeData.personalInfo.address}
+                          onChange={(e) => {
+                            setResumeData(prev => ({
+                              ...prev,
+                              personalInfo: {
+                                ...prev.personalInfo,
+                                address: e.target.value,
+                              },
+                            }));
+                          }}
+                        />
+                      </div>
+                      
+                      <div className="space-y-1">
+                        <label htmlFor="github" className="block text-sm font-medium text-gray-700">
+                          GitHub Profile
+                        </label>
+                        <div className="flex items-center w-full border border-gray-300 rounded-lg focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 transition-colors">
+                          <span className="pl-3 text-gray-500">github.com/</span>
+                          <input
+                            id="github"
+                            type="text"
+                            placeholder="username"
+                            className="w-full px-2 py-2 focus:outline-none"
+                            value={resumeData.personalInfo.github}
+                            onChange={(e) => {
+                              setResumeData(prev => ({
+                                ...prev,
+                                personalInfo: {
+                                  ...prev.personalInfo,
+                                  github: e.target.value,
+                                },
+                              }));
+                            }}
+                          />
+                        </div>
+                      </div>
+                      
+                      <div className="space-y-1">
+                        <label htmlFor="linkedin" className="block text-sm font-medium text-gray-700">
+                          LinkedIn Profile
+                        </label>
+                        <div className="flex items-center w-full border border-gray-300 rounded-lg focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 transition-colors">
+                          <span className="pl-3 text-gray-500">linkedin.com/in/</span>
+                          <input
+                            id="linkedin"
+                            type="text"
+                            placeholder="username"
+                            className="w-full px-2 py-2 focus:outline-none"
+                            value={resumeData.personalInfo.linkedIn}
+                            onChange={(e) => {
+                              setResumeData(prev => ({
+                                ...prev,
+                                personalInfo: {
+                                  ...prev.personalInfo,
+                                  linkedIn: e.target.value,
+                                },
+                              }));
+                            }}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Summary Section */}
+                {activeSection === 'summary' && (
+                  <div className="space-y-4">
+                    <h2 className="text-xl font-semibold text-gray-800">Professional Summary</h2>
+                    <p className="text-sm text-gray-600">
+                      Write a brief overview of your professional background and key qualifications.
+                    </p>
+                    
+                    <div className="space-y-1">
+                      <textarea
+                        rows={6}
+                        placeholder="Experienced software developer with 5+ years specializing in frontend technologies..."
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                        value={resumeData.summary}
+                        onChange={(e) => {
+                          setResumeData(prev => ({
+                            ...prev,
+                            summary: e.target.value,
+                          }));
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {/* Skills Section */}
+                {activeSection === 'skills' && (
+                  <div className="space-y-10">
+                    {/* Technical Skills */}
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h2 className="text-xl font-semibold text-gray-800">Technical Skills</h2>
+                          <p className="text-sm text-gray-600 mt-1">
+                            Add relevant technical skills. Start typing to see suggestions.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            document.getElementById('resume-preview')?.scrollIntoView({ behavior: 'smooth' })
+                          }
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-sm font-semibold shadow hover:from-blue-700 hover:to-indigo-700 transition-colors"
+                        >
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4"
+                               fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14m7-7H5" />
+                          </svg>
+                          Preview
+                        </button>
+                      </div>
+
+                      {/* Skill Input + Suggestions */}
+                      <div className="mt-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Tech Skill
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            value={skillInput}
+                            onChange={handleSkillInputChange}
+                            onKeyDown={handleSkillKeyDown}
+                            placeholder="e.g. React, Java, Python..."
+                            className="w-full border border-gray-300 rounded-lg px-4 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                            aria-autocomplete="list"
+                            aria-expanded={filteredSkills.length > 0}
+                          />
+                          {filteredSkills.length > 0 && (
+                            <ul
+                              className="absolute z-20 mt-1 bg-white border border-gray-300 rounded-lg w-full max-h-56 overflow-y-auto shadow-lg"
+                              role="listbox"
+                            >
+                              {filteredSkills.map((sugg, index) => (
+                                <li
+                                  key={index}
+                                  role="option"
+                                  className="px-4 py-2 hover:bg-blue-50 cursor-pointer transition-colors flex items-center justify-between text-sm"
+                                  onClick={() => addSkill(sugg.name)}
+                                >
+                                  <span
+                                    className="text-gray-800"
+                                    dangerouslySetInnerHTML={{ __html: sugg.highlight || sugg.name }}
+                                  />
+                                  <span className="ml-3 text-xs rounded-full bg-gray-100 text-gray-600 px-2 py-0.5">
+                                    {sugg.group}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Skill Chips */}
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {technicalSkills.map((skill, index) => (
+                          <span
+                            key={index}
+                            className="group inline-flex items-center bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-sm font-medium"
+                          >
+                            {skill.name}
+                            <button
+                              type="button"
+                              className="ml-1 text-blue-400 hover:text-blue-600"
+                              onClick={() => removeSkill({ name: skill.name })}
+                              aria-label={`Remove ${skill.name}`}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4"
+                                   fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                                      d="M6 18L18 6M6 6l12 12" />
+                              </svg>
+                            </button>
+                          </span>
+                        ))}
+                        {technicalSkills.length === 0 && (
+                          <span className="text-sm text-gray-500 italic">
+                            No skills added yet. Start typing above to add skills.
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Soft Skills */}
+                    <div className="pt-6 border-t border-gray-200 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h3 className="text-lg font-medium text-gray-800">Soft Skills</h3>
+                          <p className="text-sm text-gray-600 mt-1">
+                            Add interpersonal / communication skills. Press Enter to add or pick a suggestion.
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Add Soft Skill
+                        </label>
+                        <div className="relative">
+                          <input
+                            type="text"
+                            value={softSkillsInput}
+                            onChange={handleSoftSkillInputChange}
+                            onKeyDown={handleSoftSkillKeyDown}
+                            placeholder="e.g. Communication, Leadership, Teamwork..."
+                            className="w-full border border-gray-300 rounded-lg px-4 py-2 pr-10 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
+                            aria-autocomplete="list"
+                            aria-expanded={filteredSoftSkills.length > 0}
+                          />
+                          {filteredSoftSkills.length > 0 && (
+                            <ul
+                              className="absolute z-20 mt-1 bg-white border border-gray-300 rounded-lg w-full max-h-56 overflow-y-auto shadow-lg"
+                              role="listbox"
+                            >
+                              {filteredSoftSkills.map((sugg, index) => (
+                                <li
+                                  key={index}
+                                  role="option"
+                                  className="px-4 py-2 hover:bg-indigo-50 cursor-pointer transition-colors flex items-center justify-between text-sm"
+                                  onClick={() => addSoftSkill(sugg.name)}
+                                >
+                                  <span
+                                    className="text-gray-800"
+                                    dangerouslySetInnerHTML={{ __html: sugg.highlight || sugg.name }}
+                                  />
+                                  <span className="ml-3 text-xs rounded-full bg-gray-100 text-gray-600 px-2 py-0.5">
+                                    {sugg.group}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Soft Skill Chips */}
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {resumeData.softSkills.map((skill, i) => (
+                          <span
+                            key={i}
+                            className="group inline-flex items-center bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-sm font-medium"
+                          >
+                            {skill}
+                            <button
+                              type="button"
+                              className="ml-1 text-indigo-400 hover:text-indigo-600"
+                              onClick={() => removeSoftSkill(skill)}
+                              aria-label={`Remove ${skill}`}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4"
+                                   fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
+                                      d="M6 18L18 6M6 6l12 12" />
+                              </svg>
+                            </button>
+                          </span>
+                        ))}
+                        {resumeData.softSkills.length === 0 && (
+                          <span className="text-sm text-gray-500 italic">
+                            No soft skills added yet. Start typing above.
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Education Section */}
+{activeSection === 'education' && (
+  <div className="space-y-6">
+    <div className="flex items-center justify-between">
+      <h2 className="text-xl font-semibold text-gray-800">Education</h2>
+      <button
+        className="inline-flex items-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-md transition-colors"
+        onClick={() =>
+          setResumeData({
+            ...resumeData,
+            education: [
+              ...resumeData.education,
+              { id: Date.now().toString(), institution: '', degree: '', field: '', startDate: '', endDate: '', gpa: '' },
+            ],
+          })
+        }
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+        </svg>
+        Add Education
+      </button>
+    </div>
+
+    {resumeData.education.length === 0 ? (
+      <div className="flex flex-col items-center justify-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+        <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path d="M12 14l9-5-9-5-9 5 9 5z" />
+          <path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14zm-4 6v-7.5l4-2.222" />
+        </svg>
+        <p className="mt-2 text-gray-600">No education entries yet. Click "Add Education" to get started.</p>
+      </div>
+    ) : (
+      <div className="space-y-4">
+        {resumeData.education.map((edu, index) => (
+          <div key={edu.id} className="bg-gray-50 p-4 rounded-lg border border-gray-200 transition-shadow hover:shadow-md">
+            <div className="flex justify-between items-start">
+              <h3 className="font-medium text-gray-900">{edu.degree || edu.institution || `Education #${index + 1}`}</h3>
+              <button
+                className="text-gray-400 hover:text-red-600 transition-colors"
+                onClick={() => {
+                  const updatedEducation = [...resumeData.education];
+                  updatedEducation.splice(index, 1);
+                  setResumeData({ ...resumeData, education: updatedEducation });
+                }}
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-gray-700">Degree</label>
+                <input
+                  type="text"
+                  placeholder="Bachelor of Science"
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  value={edu.degree}
+                  onChange={(e) => {
+                    const updated = [...resumeData.education];
+                    updated[index].degree = e.target.value;
+                    setResumeData({ ...resumeData, education: updated });
+                  }}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-gray-700">Institution</label>
+                <input
+                  type="text"
+                  placeholder="University Name"
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  value={edu.institution}
+                  onChange={(e) => {
+                    const updated = [...resumeData.education];
+                    updated[index].institution = e.target.value;
+                    setResumeData({ ...resumeData, education: updated });
+                  }}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-gray-700">Field of Study</label>
+                <input
+                  type="text"
+                  placeholder="Computer Science"
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  value={edu.field}
+                  onChange={(e) => {
+                    const updated = [...resumeData.education];
+                    updated[index].field = e.target.value;
+                    setResumeData({ ...resumeData, education: updated });
+                  }}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-gray-700">GPA (optional)</label>
+                <input
+                  type="text"
+                  placeholder="3.8 / 4.0"
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  value={edu.gpa || ''}
+                  onChange={(e) => {
+                    const updated = [...resumeData.education];
+                    updated[index].gpa = e.target.value;
+                    setResumeData({ ...resumeData, education: updated });
+                  }}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-gray-700">Start Date</label>
+                <input
+                  type="text"
+                  placeholder="MM/YYYY"
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  value={edu.startDate}
+                  onChange={(e) => {
+                    const updated = [...resumeData.education];
+                    updated[index].startDate = e.target.value;
+                    setResumeData({ ...resumeData, education: updated });
+                  }}
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="block text-xs font-medium text-gray-700">End Date</label>
+                <input
+                  type="text"
+                  placeholder="MM/YYYY or Present"
+                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                  value={edu.endDate}
+                  onChange={(e) => {
+                    const updated = [...resumeData.education];
+                    updated[index].endDate = e.target.value;
+                    setResumeData({ ...resumeData, education: updated });
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </div>
+)}
+
+              {/* Experience Section */}
+              {activeSection === 'experience' && (
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xl font-semibold text-gray-800">Work Experience</h2>
+                    <button
+                      className="inline-flex items-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-md transition-colors"
+                      onClick={() =>
+                        setResumeData({
+                          ...resumeData,
+                          experience: [
+                            ...resumeData.experience,
+                            { id: Date.now().toString(), company: '', position: '', startDate: '', endDate: '', current: false, description: '' }
+                          ]
+                        })
+                      }
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                      </svg>
+                      Add Experience
+                    </button>
+                  </div>
+                  {resumeData.experience.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-3-3v6m9-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <p className="mt-2 text-gray-600">No experience entries yet. Click "Add Experience" to begin.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {resumeData.experience.map((exp, index) => (
+                        <div key={exp.id} className="bg-gray-50 p-4 rounded-lg border border-gray-200 transition-shadow hover:shadow-md">
+                          <div className="flex justify-between items-start">
+                            <h3 className="font-medium text-gray-900">{exp.position || exp.company || `Position #${index + 1}`}</h3>
+                            <button
+                              className="text-gray-400 hover:text-red-600 transition-colors"
+                              onClick={() => {
+                                const updatedExperience = [...resumeData.experience];
+                                updatedExperience.splice(index, 1);
+                                setResumeData({ ...resumeData, experience: updatedExperience });
+                              }}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            </button>
+                          </div>
+                          <div className="mt-4 space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                              <div className="space-y-1">
+                                <label className="block text-xs font-medium text-gray-700">Job Title</label>
+                                <input
+                                  type="text"
+                                  placeholder="Software Engineer"
+                                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                  value={exp.position}
+                                  onChange={(e) => {
+                                    const updatedExperience = [...resumeData.experience];
+                                    updatedExperience[index].position = e.target.value;
+                                    setResumeData({ ...resumeData, experience: updatedExperience });
+                                  }}
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="block text-xs font-medium text-gray-700">Company</label>
+                                <input
+                                  type="text"
+                                  placeholder="Company Name"
+                                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                  value={exp.company}
+                                  onChange={(e) => {
+                                    const updatedExperience = [...resumeData.experience];
+                                    updatedExperience[index].company = e.target.value;
+                                    setResumeData({ ...resumeData, experience: updatedExperience });
+                                  }}
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="block text-xs font-medium text-gray-700">Start Date</label>
+                                <input
+                                  type="text"
+                                  placeholder="MM/YYYY"
+                                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                  value={exp.startDate}
+                                  onChange={(e) => {
+                                    const updatedExperience = [...resumeData.experience];
+                                    updatedExperience[index].startDate = e.target.value;
+                                    setResumeData({ ...resumeData, experience: updatedExperience });
+                                  }}
+                                />
+                              </div>
+                              <div className="space-y-1">
+                                <label className="block text-xs font-medium text-gray-700">End Date</label>
+                                <div className="flex items-center space-x-3">
+                                  <input
+                                    type="text"
+                                    placeholder="MM/YYYY or Present"
+                                    className="flex-1 border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                    value={exp.current ? 'Present' : exp.endDate}
+                                    onChange={(e) => {
+                                      const updatedExperience = [...resumeData.experience];
+                                      updatedExperience[index].endDate = e.target.value;
+                                      setResumeData({ ...resumeData, experience: updatedExperience });
+                                    }}
+                                    disabled={exp.current}
+                                  />
+                                  <label className="flex items-center space-x-1 text-sm">
+                                    <input
+                                      type="checkbox"
+                                      className="rounded text-blue-600 focus:ring-blue-500"
+                                      checked={exp.current}
+                                      onChange={(e) => {
+                                        const updatedExperience = [...resumeData.experience];
+                                        updatedExperience[index].current = e.target.checked;
+                                        if (e.target.checked) {
+                                          updatedExperience[index].endDate = 'Present';
+                                        }
+                                        setResumeData({ ...resumeData, experience: updatedExperience });
+                                      }}
+                                    />
+                                    <span>Current</span>
+                                  </label>
+                                </div>
+                              </div>
+                            </div>
+                            <div className="space-y-1">
+                              <label className="block text-xs font-medium text-gray-700">Description</label>
+                              <textarea
+                                rows={3}
+                                placeholder="Describe your responsibilities and achievements..."
+                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                value={exp.description}
+                                onChange={(e) => {
+                                  const updatedExperience = [...resumeData.experience];
+                                  updatedExperience[index].description = e.target.value;
+                                  setResumeData({ ...resumeData, experience: updatedExperience });
+                                }}
+                              />
+                              <p className="text-xs text-gray-500 mt-1">Use bullet points (•) or separate sentences for achievements.</p>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Projects Section */}
+              {activeSection === 'projects' && (
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xl font-semibold text-gray-800">Projects</h2>
+                    <button
+                      className="inline-flex items-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-md transition-colors"
+                      onClick={() =>
+                        setResumeData({
+                          ...resumeData,
+                          projects: [
+                            ...resumeData.projects,
+                            { id: Date.now().toString(), name: '', description: '', technologies: '', link: '' },
+                          ],
+                        })
+                      }
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                      </svg>
+                      Add Project
+                    </button>
+                  </div>
+                  
+                  {resumeData.projects.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" />
+                      </svg>
+                      <p className="mt-2 text-gray-600">No projects yet. Click "Add Project" to get started.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {resumeData.projects.map((project, index) => (
+                        <div key={project.id} className="bg-gray-50 p-4 rounded-lg border border-gray-200 transition-shadow hover:shadow-md">
+                          <div className="flex justify-between items-start">
+                            <h3 className="font-medium text-gray-900">{project.name || `Project #${index + 1}`}</h3>
+                            <button
+                              className="text-gray-400 hover:text-red-600 transition-colors"
+                              onClick={() => {
+                                const updatedProjects = [...resumeData.projects];
+                                updatedProjects.splice(index, 1);
+                                setResumeData({ ...resumeData, projects: updatedProjects });
+                              }}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                              </svg>
+                            </button>
+                          </div>
+                          
+                          <div className="mt-4 space-y-4">
+                            <div className="space-y-1">
+                              <label className="block text-xs font-medium text-gray-700">Project Name</label>
+                              <input
+                                type="text"
+                                placeholder="My Awesome Project"
+                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                value={project.name}
+                                onChange={(e) => {
+                                  const updatedProjects = [...resumeData.projects];
+                                  updatedProjects[index].name = e.target.value;
+                                  setResumeData({ ...resumeData, projects: updatedProjects });
+                                }}
+                              />
+                            </div>
+                            
+                            <div className="space-y-1">
+                              <label className="block text-xs font-medium text-gray-700">Project Link (optional)</label>
+                              <input
+                                type="text"
+                                placeholder="https://github.com/username/project"
+                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                value={project.link || ''}
+                                onChange={(e) => {
+                                  const updatedProjects = [...resumeData.projects];
+                                  updatedProjects[index].link = e.target.value;
+                                  setResumeData({ ...resumeData, projects: updatedProjects });
+                                }}
+                              />
+                            </div>
+                            
+                            <div className="space-y-1">
+                              <label className="block text-xs font-medium text-gray-700">Technologies Used</label>
+                              <input
+                                type="text"
+                                placeholder="React, Node.js, MongoDB"
+                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                value={project.technologies}
+                                onChange={(e) => {
+                                  const updatedProjects = [...resumeData.projects];
+                                  updatedProjects[index].technologies = e.target.value;
+                                  setResumeData({ ...resumeData, projects: updatedProjects });
+                                }}
+                              />
+                            </div>
+                            
+                            <div className="space-y-1">
+                              <label className="block text-xs font-medium text-gray-700">Description</label>
+                              <textarea
+                                rows={3}
+                                placeholder="Describe what you built and your contributions..."
+                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                value={project.description}
+                                onChange={(e) => {
+                                  const updatedProjects = [...resumeData.projects];
+                                  updatedProjects[index].description = e.target.value;
+                                  setResumeData({ ...resumeData, projects: updatedProjects });
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Certifications Section */}
+              {activeSection === 'certifications' && (
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xl font-semibold text-gray-800">Certifications</h2>
+                    <button
+                      className="inline-flex items-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-md transition-colors"
+                      onClick={() =>
+                        setResumeData({
+                          ...resumeData,
+                          certifications: [
+                            ...resumeData.certifications,
+                            { name: '', year: '', organization: '' },
+                          ],
+                        })
+                      }
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                      </svg>
+                      Add Certification
+                    </button>
+                  </div>
+                  
+                  {resumeData.certifications.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      <p className="mt-2 text-gray-600">No certifications yet. Click "Add Certification" to get started.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {resumeData.certifications.map((cert, index) => (
+                        <div key={index} className="bg-gray-50 p-4 rounded-lg border border-gray-200 transition-shadow hover:shadow-md">
+                          <div className="flex justify-between items-start">
+                            <h3 className="font-medium text-gray-900">{cert.name || `Certification #${index + 1}`}</h3>
+                            <button
+                              className="text-gray-400 hover:text-red-600 transition-colors"
+                              onClick={() => {
+                                const updatedCertifications = [...resumeData.certifications];
+                                updatedCertifications.splice(index, 1);
+                                setResumeData({ ...resumeData, certifications: updatedCertifications });
+                              }}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                            </svg>
+                            </button>
+                          </div>
+                          
+                          <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div className="space-y-1">
+                              <label className="block text-xs font-medium text-gray-700">Certification Name</label>
+                              <input
+                                type="text"
+                                placeholder="AWS Solutions Architect"
+                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                value={cert.name}
+                                onChange={(e) => {
+                                  const updatedCertifications = [...resumeData.certifications];
+                                  updatedCertifications[index].name = e.target.value;
+                                  setResumeData({ ...resumeData, certifications: updatedCertifications });
+                                }}
+                              />
+                            </div>
+                            
+                            <div className="space-y-1">
+                              <label className="block text-xs font-medium text-gray-700">Organization</label>
+                              <input
+                                type="text"
+                                placeholder="Amazon Web Services"
+                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                value={cert.organization}
+                                onChange={(e) => {
+                                  const updatedCertifications = [...resumeData.certifications];
+                                  updatedCertifications[index].organization = e.target.value;
+                                  setResumeData({ ...resumeData, certifications: updatedCertifications });
+                                }}
+                              />
+                            </div>
+                            
+                            <div className="space-y-1">
+                              <label className="block text-xs font-medium text-gray-700">Year</label>
+                              <input
+                                type="text"
+                                placeholder="2023"
+                                className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                value={cert.year}
+                                onChange={(e) => {
+                                  const updatedCertifications = [...resumeData.certifications];
+                                  updatedCertifications[index].year = e.target.value;
+                                  setResumeData({ ...resumeData, certifications: updatedCertifications });
+                                }}
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Languages Section */}
+              {activeSection === 'languages' && (
+                <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-xl font-semibold text-gray-800">Languages</h2>
+                    <button
+                      className="inline-flex items-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-md transition-colors"
+                      onClick={() =>
+                        setResumeData({
+                          ...resumeData,
+                          languages: [
+                            ...resumeData.languages,
+                            { name: '', proficiency: '' },
+                          ],
+                        })
+                      }
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                      </svg>
+                      Add Language
+                    </button>
+                  </div>
+                  
+                  {resumeData.languages.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-8 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 5h12M9  3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07  15.61 3 18.129" />
+                      </svg>
+                      <p className="mt-2 text-gray-600">No languages yet. Click "Add Language" to get started.</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {resumeData.languages.map((lang, index) => (
+                        <div key={index} className="bg-gray-50 p-4 rounded-lg border border-gray-200 transition-shadow hover:shadow-md">
+                          <div className="flex justify-between items-center">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1">
+                              <div className="space-y-1">
+                                <label className="block text-xs font-medium text-gray-700">Language</label>
+                                <input
+                                  type="text"
+                                  placeholder="English, Spanish, etc."
+                                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                  value={lang.name}
+                                  onChange={(e) => {
+                                    const updatedLanguages = [...resumeData.languages];
+                                    updatedLanguages[index].name = e.target.value;
+                                    setResumeData({ ...resumeData, languages: updatedLanguages });
+                                  }}
+                                />
+                              </div>
+                              
+                              <div className="space-y-1">
+                                <label className="block text-xs font-medium text-gray-700">Proficiency</label>
+                                <select
+                                  className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors"
+                                  value={lang.proficiency}
+                                  onChange={(e) => {
+                                    const updatedLanguages = [...resumeData.languages];
+                                    updatedLanguages[index].proficiency = e.target.value;
+                                    setResumeData({ ...resumeData, languages: updatedLanguages });
+                                  }}
+                                >
+                                  <option value="">Select proficiency</option>
+                                  <option value="Native">Native</option>
+                                  <option value="Fluent">Fluent</option>
+                                  <option value="Advanced">Advanced</option>
+                                  <option value="Intermediate">Intermediate</option>
+                                  <option value="Basic">Basic</option>
+                                </select>
+                              </div>
+                            </div>
+                            
+                            <button
+                              className="ml-4 text-gray-400 hover:text-red-600 transition-colors"
+                              onClick={() => {
+                                const updatedLanguages = [...resumeData.languages];
+                                updatedLanguages.splice(index, 1);
+                                setResumeData({ ...resumeData, languages: updatedLanguages });
+                              }}
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Navigation Buttons */}
+              <div className="flex justify-between pt-6 border-t border-gray-200">
+                <button
+                  className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
+                  onClick={() => {
+                    const idx = sections.findIndex(s => s.id === activeSection);
+                    if (idx > 0) setActiveSection(sections[idx - 1].id);
+                  }}
+                  disabled={sections.findIndex(s => s.id === activeSection) === 0}
+                >
+                  Previous
+                </button>
+                <button
+                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                  onClick={() => {
+                    const idx = sections.findIndex(s => s.id === activeSection);
+                    if (idx < sections.length - 1) setActiveSection(sections[idx + 1].id);
+
+                  }}
+                  disabled={sections.findIndex(s => s.id === activeSection) === sections.length - 1}
+                >
+                  Next
+                </button>
+              </div>
+            </div>{/* Active Section Form CARD END */}
+          </div>{/* FORM SECTION END */}
+
+          {/* MIDDLE SECTION - Template Selection */}
+          <div className="w-full">{/* TEMPLATES SECTION START */}
+            <div className="text-center mb-8">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Choose Your Professional Template</h2>
+              <p className="text-gray-600">Select from our carefully crafted resume templates</p>
+            </div>
+            {/* Templates / Theme Selector */}
+            <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden max-w-6xl mx-auto">
+                <div className="px-6 py-4 border-b bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50">
+                  <h3 className="text-lg font-bold text-gray-900 flex items-center">
+                    <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center mr-3">
+                      <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 10h16M4 14h10M4 18h6" />
+                      </svg>
+                    </div>
+                    Choose Your Template
+                  </h3>
+                  <p className="text-sm text-gray-600 mt-1 ml-11">Select a professional template that best represents your style</p>
+                </div>
+
+                {/* Template Navigation and Grid */}
+                <div className="relative">
+                  {/* Left Navigation Button */}
+                  <button
+                    onClick={() => {
+                      const newOffset = Math.max(0, templateOffset - 3);
+                      setTemplateOffset(newOffset);
+                      setTemplateFocusIndex(0); // Reset focus when navigating
+                    }}
+                    disabled={templateOffset <= 0}
+                    className={[
+                      "absolute left-2 top-1/2 -translate-y-1/2 z-20 p-4 rounded-full transition-all duration-300 shadow-xl transform hover:scale-110",
+                      templateOffset <= 0 
+                        ? "bg-gray-200 text-gray-400 cursor-not-allowed opacity-50" 
+                        : "bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-2xl border-2 border-white hover:border-blue-200"
+                    ].join(' ')}
+                    aria-label="Previous templates"
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                    </svg>
+                  </button>
+                  
+                  {/* Right Navigation Button */}
+                  <button
+                    onClick={() => {
+                      const newOffset = Math.min(templateCards.length - 3, templateOffset + 3);
+                      setTemplateOffset(newOffset);
+                      setTemplateFocusIndex(0); // Reset focus when navigating
+                    }}
+                    disabled={templateOffset + 3 >= templateCards.length}
+                    className={[
+                      "absolute right-2 top-1/2 -translate-y-1/2 z-20 p-4 rounded-full transition-all duration-300 shadow-xl transform hover:scale-110",
+                      templateOffset + 3 >= templateCards.length 
+                        ? "bg-gray-200 text-gray-400 cursor-not-allowed opacity-50" 
+                        : "bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-2xl border-2 border-white hover:border-blue-200"
+                    ].join(' ')}
+                    aria-label="Next templates"
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                  
+                  <div
+                    ref={templateRailRef}
+                    role="listbox"
+                    aria-label="Resume templates"
+                    className="flex justify-center gap-8 px-8 py-8 focus:outline-none min-h-[400px] items-start"
+                  >
+                    {templateCards.slice(templateOffset, templateOffset + 3).map((tpl: TemplateCard, idx: number) => {
+                      const isSelected = selectedTemplate === tpl.id;
+                      const focused = templateFocusIndex === idx;
+                      return (
+                        <button
+                          key={tpl.id}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            setSelectedTemplate(tpl.id);
+                            setTemplateFocusIndex(idx);
+                            toast.success(`${tpl.label} template selected`);
+                          }}
+                          onFocus={() => setTemplateFocusIndex(idx)}
+                          className={[
+                            "relative group/template w-[280px] outline-none",
+                            "transition-all duration-500 ease-out transform",
+                            focused && !isSelected ? "ring-3 ring-offset-3 ring-blue-400" : "",
+                            isSelected ? "scale-105 shadow-2xl ring-3 ring-blue-500 ring-offset-4" : "hover:scale-[1.02] hover:shadow-xl hover:ring-2 hover:ring-blue-300 hover:ring-offset-2"
+                          ].join(' ')}
+                        >
+                          <div
+                            className={[
+                              "bg-white border-2 rounded-3xl shadow-lg overflow-hidden relative backdrop-blur-sm",
+                              "transition-all duration-500 ease-out",
+                              isSelected 
+                                ? "border-blue-500 shadow-[0_8px_32px_rgba(59,130,246,0.3)] bg-gradient-to-br from-blue-50/40 to-indigo-50/40" 
+                                : "border-gray-200 hover:border-blue-400 hover:shadow-2xl hover:bg-gradient-to-br hover:from-gray-50/50 hover:to-blue-50/30"
+                            ].join(' ')}
+                          >
+                            {/* Mini preview container */}
+                            <div className="h-[320px] w-full bg-gradient-to-br from-gray-50 via-white to-gray-100 overflow-hidden relative border-b border-gray-100">
+                              <div
+                                className="origin-top-left scale-[0.45] -translate-x-12 -translate-y-8 pointer-events-none select-none filter drop-shadow-sm"
+                                style={{ width: '8.5in' }}
+                              >
+                                {/* CHANGED: Use the new preview data variable */}
+                                <tpl.component resumeData={previewTemplateData} />
+                              </div>
+                            </div>
+                            <div
+                              className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-black/60 opacity-0 group-hover/template:opacity-100 transition-all duration-300"
+                              aria-hidden="true"
+                            />
+                            <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2 opacity-0 group-hover/template:opacity-100 transition-opacity">
+                              <span className="text-[11px] font-medium text-white truncate drop-shadow">
+                                {tpl.tagline}
+                              </span>
+                              <span
+                                className={[
+                                  "px-2 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wide",
+                                  isSelected ? "bg-blue-600 text-white" : "bg-white/90 text-gray-800"
+                                ].join(' ')}
+                              >
+                                {isSelected ? "Selected" : "Use"}
+                              </span>
+                            </div>
+                          </div>
+                          <div className="p-4 text-center bg-gradient-to-t from-gray-50/50 to-transparent">
+                            <h4
+                              className={[
+                                "text-lg font-bold mb-2 transition-colors duration-300",
+                                isSelected ? "text-blue-700" : "text-gray-900"
+                              ].join(' ')}
+                            >
+                              {tpl.label}
+                            </h4>
+                            <p className="text-sm leading-relaxed text-gray-600 line-clamp-2 px-1 font-medium">
+                              {tpl.description.split('.')[0]}.
+                            </p>
+                            {isSelected && (
+                              <div className="mt-3 inline-flex items-center px-3 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-medium">
+                                <svg className="w-3 h-3 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                  <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                                </svg>
+                                Selected
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                </div>
+              </div>
+            </div>
+          </div>{/* TEMPLATES SECTION END */}
+
+          {/* BOTTOM SECTION - Full Page Resume Preview */}
+          <div className="w-full">{/* PREVIEW SECTION START */}
+            <div className="text-center mb-8">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Your Resume Preview</h2>
+              <p className="text-gray-600">See how your resume will look in print</p>
+            </div>
+            {/* Live Preview Card */}
+            <div id="resume-preview" className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden max-w-7xl mx-auto">
+                <div className="flex items-center justify-between px-6 py-4 border-b bg-gradient-to-r from-green-50 via-emerald-50 to-teal-50">
+                  <h3 className="text-lg font-bold text-gray-900 flex items-center">
+                    <div className="w-8 h-8 bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg flex items-center justify-center mr-3">
+                      <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                      </svg>
+                    </div>
+                    Live Preview
+                  </h3>
+                  <div className="flex gap-3">
+                    <button
+                      onClick={handleDownloadPDF}
+                      disabled={isGenerating}
+                      className={[
+                        "inline-flex items-center text-sm px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-md",
+                        isGenerating 
+                          ? "bg-gray-400 text-gray-700 cursor-not-allowed" 
+                          : "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 hover:shadow-lg"
+                      ].join(' ')}
+                    >
+                      {isGenerating ? (
+                        <svg className="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                      )}
+                      {isGenerating ? 'Generating...' : 'Download PDF'}
+                    </button>
+                    <button
+                      onClick={() => importResumeJSON(setResumeData)}
+                      className="inline-flex items-center text-sm px-4 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 text-white hover:from-purple-700 hover:to-purple-800 transition-all duration-200 shadow-md hover:shadow-lg font-medium"
+                    >
+                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+                      </svg>
+                      Import
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (confirm('Clear all resume data?')) {
+                          setResumeData({
+                            personalInfo: {
+                              fullName: '',
+                              email: '',
+                              phone: '',
+                              address: '',
+                              profession: '',
+                              github: '',
+                              linkedIn: '',
+                              profileImage: '',
+                            },
+                            summary: '',
+                            experience: [],
+                            education: [],
+                            skills: [],
+                            softSkills: [],
+                            hardSkills: [],
+                            projects: [],
+                            certifications: [],
+                            hobbies: '',
+                            languages: [],
+                            socialMedia: { linkedin: '', instagram: '' },
+                          });
+                          setSoftSkillsInput('');
+                          localStorage.removeItem(LOCAL_STORAGE_KEY);
+                          toast.success('Data cleared');
+                        }
+                      }}
+                      className="inline-flex items-center text-sm px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all duration-200 border border-gray-300 hover:border-gray-400 font-medium"
+                    >
+                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1-1v3M4 7h16" />
+                      </svg>
+                      Reset
+                    </button>
+                  </div>
+                </div>
+                <div className="flex justify-center py-8 bg-gray-50">
+                  <div
+                    id="resume-pdf-content"
+                    ref={resumeRef}
+                    className="bg-white shadow-2xl min-h-[11in] p-16 overflow-visible"
+                    style={{ 
+                      width: '8.5in', 
+                      minHeight: '11in',
+                      boxShadow: '0 10px 50px rgba(0,0,0,0.15)',
+                      borderRadius: '8px'
+                    }}
+                  >
+                    {SelectedTemplateComponent ? (
+                      <SelectedTemplateComponent resumeData={renderResumeData} />
+                    ) : (
+                      <div className="text-sm text-gray-500 italic">
+                        Select a template to see the preview here.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>{/* PREVIEW SECTION END */}
+        </div>{/* MAIN CONTAINER END */}
+      </main>
+    </div>
+  );
+};
+
+export default ResumeBuilder;
