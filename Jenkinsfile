@@ -4,9 +4,10 @@ pipeline {
     agent any
     
     tools {
-        maven 'Maven-3.9'
+        jdk 'jdk17'
+        maven 'maven'
         nodejs 'NodeJS-18'
-        jdk 'JDK-17'
+     
     }
     
     environment {
