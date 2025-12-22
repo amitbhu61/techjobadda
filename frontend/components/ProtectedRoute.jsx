@@ -15,7 +15,16 @@ export function ProtectedRoute({ children, requiredRole }) {
   if (requiredRole) {
     try {
       const user = JSON.parse(userData);
-      const hasRequiredRole = user.roles?.some(role => role.name === requiredRole);
+      console.log('ProtectedRoute: Checking role for user:', user);
+      console.log('ProtectedRoute: User roles:', user.roles);
+      console.log('ProtectedRoute: Required role:', requiredRole);
+      
+      const hasRequiredRole = user.roles?.some(role => {
+        console.log('ProtectedRoute: Checking role object:', role, 'name:', role.name);
+        return role.name === requiredRole;
+      });
+      
+      console.log('ProtectedRoute: Has required role?', hasRequiredRole);
       
       if (!hasRequiredRole) {
         return <Navigate to="/" replace />;

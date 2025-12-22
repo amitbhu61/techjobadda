@@ -73,6 +73,10 @@ public interface JobPostingRepository extends JpaRepository<JobPosting, Long> {
     List<JobPosting> findAllByOrderByCompanyAsc(); // Company A-Z
     List<JobPosting> findAllByOrderByTitleAsc(); // Title A-Z
     
+    // Referral jobs queries
+    List<JobPosting> findByIsReferralJobTrue();
+    List<JobPosting> findByIsReferralJobTrueOrderByPostedDateDesc();
+    
     // Admin stats query
     @Query("SELECT COUNT(DISTINCT j.company) FROM JobPosting j")
     long countDistinctCompanies();

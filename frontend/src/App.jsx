@@ -4,6 +4,7 @@ import Footer from '../components/Footer';
 import Home from '../pages/Home';
 import Jobs from '../pages/Jobs';
 import JobDetail from '../pages/JobDetail';
+import ReferralJobs from '../pages/ReferralJobs';
 import Login from '../pages/Login';
 import Register from '../pages/Register';
 import ResumeBuilder from '../pages/ResumeBuilder';
@@ -21,6 +22,7 @@ function App() {
           <Route path="/" element={<Home />} />
           <Route path="/jobs" element={<Jobs />} />
           <Route path="/jobs/:id" element={<JobDetail />} />
+          <Route path="/referral-jobs" element={<ReferralJobs />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
           <Route path="/login" element={<Login />} />

@@ -14,20 +14,43 @@ export default function Header() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  useEffect(() => {
-    // Check if user is logged in
+  const checkUserLogin = () => {
     const token = localStorage.getItem('token');
     const userData = localStorage.getItem('user');
     
     if (token && userData) {
       try {
-        setUser(JSON.parse(userData));
+        const parsedUser = JSON.parse(userData);
+        setUser(parsedUser);
+        console.log('Header: User loaded', parsedUser);
       } catch (error) {
         console.error('Error parsing user data:', error);
         localStorage.removeItem('token');
         localStorage.removeItem('user');
+        setUser(null);
       }
+    } else {
+      setUser(null);
     }
+  };
+
+  useEffect(() => {
+    // Check if user is logged in on mount
+    checkUserLogin();
+    
+    // Listen for userLogin event (dispatched after login/register)
+    const handleUserLogin = () => {
+      console.log('Header: userLogin event received');
+      checkUserLogin();
+    };
+    
+    window.addEventListener('userLogin', handleUserLogin);
+    window.addEventListener('storage', checkUserLogin);
+    
+    return () => {
+      window.removeEventListener('userLogin', handleUserLogin);
+      window.removeEventListener('storage', checkUserLogin);
+    };
   }, []);
 
   const handleLogout = () => {
@@ -97,6 +120,22 @@ export default function Header() {
               <span className="relative z-10">Jobs</span>
               {(isActive('/jobs') || location.pathname.startsWith('/jobs/')) && (
                 <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-blue-600 rounded-full pulse-blue"></div>
+              )}
+            </Link>
+            <Link
+              to="/referral-jobs"
+              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                isActive('/referral-jobs') 
+                  ? 'text-purple-600 bg-purple-50 shadow-md' 
+                  : 'text-gray-700 hover:text-purple-600 hover:bg-purple-50'
+              }`}
+            >
+              <span className="relative z-10 flex items-center gap-1">
+                Referrals
+                <span className="px-1.5 py-0.5 text-xs bg-purple-100 text-purple-700 rounded">New</span>
+              </span>
+              {isActive('/referral-jobs') && (
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-purple-600 rounded-full pulse-blue"></div>
               )}
             </Link>
             <Link
@@ -245,6 +284,23 @@ export default function Header() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2-2v2m8 0V6a2 2 0 012 2v6a2 2 0 01-2 2H8a2 2 0 01-2-2V8a2 2 0 012-2V6" />
                 </svg>
                 Jobs
+              </Link>
+              <Link
+                to="/referral-jobs"
+                onClick={() => setIsMenuOpen(false)}
+                className={`mobile-menu-item flex items-center px-4 py-3 rounded-lg text-base font-medium transition-all duration-200 ${
+                  isActive('/referral-jobs') 
+                    ? 'text-purple-600 bg-purple-50 shadow-md' 
+                    : 'text-gray-700 hover:text-purple-600 hover:bg-purple-50'
+                }`}
+              >
+                <svg className="w-5 h-5 mr-3" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                </svg>
+                <span className="flex items-center gap-2">
+                  Referrals
+                  <span className="px-1.5 py-0.5 text-xs bg-purple-100 text-purple-700 rounded">New</span>
+                </span>
               </Link>
               <Link
                 to="/resume-builder"

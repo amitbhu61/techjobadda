@@ -33,10 +33,16 @@ export default function Login() {
         firebaseUid: firebaseUser.uid
       });
       
+      console.log('Backend response:', response.data);
+      console.log('User roles from backend:', response.data.user?.roles);
+      
       if (response.data.success) {
         localStorage.setItem('token', response.data.token);
         localStorage.setItem('user', JSON.stringify(response.data.user));
         API.defaults.headers.common['Authorization'] = `Bearer ${response.data.token}`;
+        
+        // Debug: Log what was stored
+        console.log('Stored user data:', localStorage.getItem('user'));
         return true;
       }
       return false;
@@ -63,6 +69,21 @@ export default function Login() {
         }
         
         window.dispatchEvent(new Event('userLogin'));
+        
+        // Check if user is admin and redirect accordingly
+        const userData = localStorage.getItem('user');
+        if (userData) {
+          try {
+            const user = JSON.parse(userData);
+            const isAdmin = user.roles?.some((role: any) => role.name === 'ADMIN');
+            if (isAdmin) {
+              window.location.href = '/admin';
+              return;
+            }
+          } catch (err) {
+            console.error('Error checking admin role:', err);
+          }
+        }
         window.location.href = '/';
       } else {
         setError(result.error || 'Login failed. Please check your credentials.');
@@ -101,6 +122,21 @@ export default function Login() {
         }
         
         window.dispatchEvent(new Event('userLogin'));
+        
+        // Check if user is admin and redirect accordingly
+        const userData = localStorage.getItem('user');
+        if (userData) {
+          try {
+            const user = JSON.parse(userData);
+            const isAdmin = user.roles?.some((role: any) => role.name === 'ADMIN');
+            if (isAdmin) {
+              window.location.href = '/admin';
+              return;
+            }
+          } catch (err) {
+            console.error('Error checking admin role:', err);
+          }
+        }
         window.location.href = '/';
       } else {
         setError(result.error || 'Google sign-in failed.');

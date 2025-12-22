@@ -21,7 +21,10 @@ export default function AdminDashboard() {
     description: '',
     salary: '',
     requirements: '',
-    jobType: 'FULL_TIME'
+    jobType: 'FULL_TIME',
+    isReferralJob: false,
+    minExperience: '',
+    requiredSkills: ''
   });
   const [aiJobUrl, setAiJobUrl] = useState('');
   const [aiPreview, setAiPreview] = useState(null);
@@ -105,11 +108,20 @@ export default function AdminDashboard() {
   const handleJobSubmit = async (e) => {
     e.preventDefault();
     try {
+      // Prepare job data with proper formatting
+      const jobData = {
+        ...jobForm,
+        minExperience: jobForm.minExperience ? parseInt(jobForm.minExperience) : null,
+        requiredSkills: jobForm.requiredSkills 
+          ? jobForm.requiredSkills.split(',').map(skill => skill.trim()).filter(Boolean)
+          : []
+      };
+      
       if (editingJob) {
-        await API.put(`/admin/jobs/${editingJob.id}`, jobForm);
+        await API.put(`/admin/jobs/${editingJob.id}`, jobData);
         alert('Job updated successfully!');
       } else {
-        await API.post('/admin/jobs', jobForm);
+        await API.post('/admin/jobs', jobData);
         alert('Job created successfully!');
       }
       
@@ -122,7 +134,10 @@ export default function AdminDashboard() {
         description: '',
         salary: '',
         requirements: '',
-        jobType: 'FULL_TIME'
+        jobType: 'FULL_TIME',
+        isReferralJob: false,
+        minExperience: '',
+        requiredSkills: ''
       });
       fetchAdminData();
     } catch (error) {
@@ -140,7 +155,10 @@ export default function AdminDashboard() {
       description: job.description || '',
       salary: job.salary || '',
       requirements: job.requirements || '',
-      jobType: job.jobType || 'FULL_TIME'
+      jobType: job.jobType || 'FULL_TIME',
+      isReferralJob: job.isReferralJob || false,
+      minExperience: job.minExperience || '',
+      requiredSkills: job.requiredSkills?.join(', ') || ''
     });
     setShowJobForm(true);
   };
@@ -339,6 +357,7 @@ export default function AdminDashboard() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Job Title</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Posted Date</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                 </tr>
@@ -354,6 +373,17 @@ export default function AdminDashboard() {
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900">{job.location}</div>
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap">
+                      {job.isReferralJob ? (
+                        <span className="px-2 py-1 text-xs font-medium bg-purple-100 text-purple-700 rounded-full">
+                          Referral
+                        </span>
+                      ) : (
+                        <span className="px-2 py-1 text-xs font-medium bg-blue-100 text-blue-700 rounded-full">
+                          Normal
+                        </span>
+                      )}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="text-sm text-gray-900">
@@ -472,6 +502,56 @@ export default function AdminDashboard() {
                 />
               </div>
 
+              {/* Referral Job Section */}
+              <div className="border-t pt-4 mt-4">
+                <div className="flex items-center mb-4">
+                  <input
+                    type="checkbox"
+                    id="isReferralJob"
+                    checked={jobForm.isReferralJob}
+                    onChange={(e) => setJobForm({...jobForm, isReferralJob: e.target.checked})}
+                    className="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500"
+                  />
+                  <label htmlFor="isReferralJob" className="ml-2 text-sm font-medium text-gray-700">
+                    This is a Referral Job
+                  </label>
+                  <span className="ml-2 px-2 py-0.5 text-xs bg-purple-100 text-purple-700 rounded">
+                    Referral
+                  </span>
+                </div>
+
+                {jobForm.isReferralJob && (
+                  <div className="space-y-4 bg-purple-50 p-4 rounded-lg border border-purple-200">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Minimum Experience (Years)
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={jobForm.minExperience}
+                        onChange={(e) => setJobForm({...jobForm, minExperience: e.target.value})}
+                        placeholder="e.g., 2"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                        Required Skills (comma-separated)
+                      </label>
+                      <input
+                        type="text"
+                        value={jobForm.requiredSkills}
+                        onChange={(e) => setJobForm({...jobForm, requiredSkills: e.target.value})}
+                        placeholder="e.g., React, Node.js, TypeScript"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="flex gap-4 pt-4">
                 <button
                   type="submit"
@@ -491,7 +571,10 @@ export default function AdminDashboard() {
                       description: '',
                       salary: '',
                       requirements: '',
-                      jobType: 'FULL_TIME'
+                      jobType: 'FULL_TIME',
+                      isReferralJob: false,
+                      minExperience: '',
+                      requiredSkills: ''
                     });
                   }}
                   className="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-400 transition-colors"

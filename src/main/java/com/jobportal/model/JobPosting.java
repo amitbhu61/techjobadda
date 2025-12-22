@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Entity
 @Table(name = "job_postings")
@@ -41,10 +42,27 @@ public class JobPosting {
     @Column(name = "recruiter_id")
     private Long recruiterId;
 
+    // Referral-specific fields
+    @Column(name = "is_referral_job")
+    @Builder.Default
+    private Boolean isReferralJob = false;
+
+    @Column(name = "min_experience")
+    private Integer minExperience;
+
+    @ElementCollection
+    @CollectionTable(name = "job_required_skills", joinColumns = @JoinColumn(name = "job_id"))
+    @Column(name = "skill")
+    private List<String> requiredSkills;
+
+    @Column(name = "referrer_id")
+    private Long referrerId;
+
     public enum JobType {
         FULL_TIME,
         PART_TIME,
         CONTRACT,
-        INTERN
+        INTERN,
+        REFERRAL
     }
 }
