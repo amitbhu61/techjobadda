@@ -1,0 +1,954 @@
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { collection, query, onSnapshot, orderBy, addDoc, serverTimestamp, doc, updateDoc, Timestamp } from 'firebase/firestore';
+import { db } from '../src/config/firebase';
+import API, { aiJobAPI } from '../services/api';
+
+// Types
+interface ChatSession {
+  id: string;
+  userName: string;
+  userEmail: string;
+  lastMessage: string;
+  lastMessageTime: Timestamp;
+  status: 'active' | 'closed';
+  createdAt: Timestamp;
+}
+
+interface Message {
+  id: string;
+  text: string;
+  sender: 'user' | 'admin';
+  timestamp: Timestamp;
+  read: boolean;
+}
+
+interface User {
+  id: number;
+  username: string;
+  email: string;
+  roles: string[];
+  createdAt: string;
+}
+
+export default function AdminDashboard() {
+  // Navigation & Auth
+  const navigate = useNavigate();
+  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  
+  // Active Tab
+  const [activeTab, setActiveTab] = useState<'overview' | 'jobs' | 'users' | 'chat'>('overview');
+  
+  // Stats
+  const [stats, setStats] = useState({
+    totalJobs: 0,
+    companiesHiring: 0,
+    applicationsToday: 0
+  });
+  const [userStats, setUserStats] = useState({
+    totalUsers: 0,
+    adminCount: 0,
+    regularUsers: 0
+  });
+  
+  // Jobs
+  const [jobs, setJobs] = useState<any[]>([]);
+  const [showJobForm, setShowJobForm] = useState(false);
+  const [editingJob, setEditingJob] = useState<any>(null);
+  const [jobForm, setJobForm] = useState({
+    title: '',
+    company: '',
+    location: '',
+    description: '',
+    salary: '',
+    requirements: '',
+    jobType: 'FULL_TIME',
+    isReferralJob: false,
+    minExperience: '',
+    requiredSkills: ''
+  });
+  
+  // AI Job
+  const [showAIJobForm, setShowAIJobForm] = useState(false);
+  const [aiJobUrl, setAiJobUrl] = useState('');
+  const [aiPreview, setAiPreview] = useState<any>(null);
+  const [aiProcessing, setAiProcessing] = useState(false);
+  
+  // Users
+  const [users, setUsers] = useState<User[]>([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  
+  // Chat
+  const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
+  const [selectedChat, setSelectedChat] = useState<ChatSession | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  // Sidebar collapsed
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Auth Check
+  useEffect(() => {
+    const userData = localStorage.getItem('user');
+    const token = localStorage.getItem('token');
+    
+    if (!userData || !token) {
+      navigate('/login');
+      return;
+    }
+
+    try {
+      const user = JSON.parse(userData);
+      const isAdmin = user.roles?.some((role: any) => role.name === 'ADMIN');
+      
+      if (!isAdmin) {
+        alert('Access denied. Admin privileges required.');
+        navigate('/');
+        return;
+      }
+
+      setCurrentUser(user);
+      fetchAllData();
+    } catch (error) {
+      navigate('/login');
+    }
+  }, [navigate]);
+
+  // Fetch All Data
+  const fetchAllData = async () => {
+    setLoading(true);
+    try {
+      const [statsRes, jobsRes, userStatsRes] = await Promise.all([
+        API.get('/admin/stats'),
+        API.get('/admin/jobs'),
+        API.get('/admin/users/stats').catch(() => ({ data: { totalUsers: 0, adminCount: 0, regularUsers: 0 } }))
+      ]);
+      
+      setStats(statsRes.data);
+      setJobs(jobsRes.data);
+      setUserStats(userStatsRes.data);
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Chat Sessions Listener
+  useEffect(() => {
+    const sessionsRef = collection(db, 'chatSessions');
+    const q = query(sessionsRef, orderBy('createdAt', 'desc'));
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const sessions: ChatSession[] = [];
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        sessions.push({
+          id: doc.id,
+          userName: data.userName || 'Unknown',
+          userEmail: data.userEmail || '',
+          lastMessage: data.lastMessage || '',
+          lastMessageTime: data.lastMessageTime,
+          status: data.status || 'active',
+          createdAt: data.createdAt
+        });
+      });
+      setChatSessions(sessions);
+    }, (error) => {
+      console.log('Chat not available:', error.message);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  // Messages Listener
+  useEffect(() => {
+    if (!selectedChat) {
+      setMessages([]);
+      return;
+    }
+
+    const messagesRef = collection(db, 'chatSessions', selectedChat.id, 'messages');
+    const q = query(messagesRef, orderBy('timestamp', 'asc'));
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const msgs: Message[] = [];
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        msgs.push({
+          id: doc.id,
+          text: data.text,
+          sender: data.sender,
+          timestamp: data.timestamp,
+          read: data.read
+        });
+      });
+      setMessages(msgs);
+    });
+
+    return () => unsubscribe();
+  }, [selectedChat]);
+
+  // Auto-scroll messages
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages]);
+
+  // Fetch Users
+  const fetchUsers = async () => {
+    setUsersLoading(true);
+    try {
+      const res = await API.get('/admin/users');
+      setUsers(res.data);
+    } catch (error) {
+      console.error('Error fetching users:', error);
+    } finally {
+      setUsersLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'users') {
+      fetchUsers();
+    }
+  }, [activeTab]);
+
+  // Job Handlers
+  const handleJobSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const jobData = {
+        ...jobForm,
+        minExperience: jobForm.minExperience ? parseInt(jobForm.minExperience) : null,
+        requiredSkills: jobForm.requiredSkills 
+          ? jobForm.requiredSkills.split(',').map(skill => skill.trim()).filter(Boolean)
+          : []
+      };
+      
+      if (editingJob) {
+        await API.put(`/admin/jobs/${editingJob.id}`, jobData);
+      } else {
+        await API.post('/admin/jobs', jobData);
+      }
+      
+      setShowJobForm(false);
+      setEditingJob(null);
+      resetJobForm();
+      fetchAllData();
+    } catch (error) {
+      console.error('Error saving job:', error);
+      alert('Error saving job');
+    }
+  };
+
+  const resetJobForm = () => {
+    setJobForm({
+      title: '', company: '', location: '', description: '',
+      salary: '', requirements: '', jobType: 'FULL_TIME',
+      isReferralJob: false, minExperience: '', requiredSkills: ''
+    });
+  };
+
+  const handleEditJob = (job: any) => {
+    setEditingJob(job);
+    setJobForm({
+      title: job.title || '', company: job.company || '', location: job.location || '',
+      description: job.description || '', salary: job.salary || '', requirements: job.requirements || '',
+      jobType: job.jobType || 'FULL_TIME', isReferralJob: job.isReferralJob || false,
+      minExperience: job.minExperience || '', requiredSkills: job.requiredSkills?.join(', ') || ''
+    });
+    setShowJobForm(true);
+  };
+
+  const handleDeleteJob = async (jobId: number) => {
+    if (window.confirm('Are you sure you want to delete this job?')) {
+      try {
+        await API.delete(`/admin/jobs/${jobId}`);
+        fetchAllData();
+      } catch (error) {
+        alert('Error deleting job');
+      }
+    }
+  };
+
+  // AI Job Handlers
+  const handleAIPreview = async () => {
+    if (!aiJobUrl.trim()) return;
+    setAiProcessing(true);
+    try {
+      const response = await aiJobAPI.previewJobFromUrl(aiJobUrl);
+      if (response.data.success) {
+        setAiPreview(response.data.preview);
+      }
+    } catch (error) {
+      alert('Error processing job URL');
+    } finally {
+      setAiProcessing(false);
+    }
+  };
+
+  const applyAIPreview = () => {
+    if (aiPreview) {
+      setJobForm({
+        title: aiPreview.title || '', company: aiPreview.company || '', location: aiPreview.location || '',
+        description: aiPreview.description || '', salary: aiPreview.salary || '', requirements: aiPreview.requirements || '',
+        jobType: aiPreview.jobType || 'FULL_TIME', isReferralJob: false, minExperience: '', requiredSkills: ''
+      });
+      setShowAIJobForm(false);
+      setShowJobForm(true);
+      setAiPreview(null);
+      setAiJobUrl('');
+    }
+  };
+
+  // Chat Handlers
+  const sendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !selectedChat) return;
+
+    const text = newMessage.trim();
+    setNewMessage('');
+
+    try {
+      await addDoc(collection(db, 'chatSessions', selectedChat.id, 'messages'), {
+        text,
+        sender: 'admin',
+        timestamp: serverTimestamp(),
+        read: false
+      });
+      await updateDoc(doc(db, 'chatSessions', selectedChat.id), {
+        lastMessage: text,
+        lastMessageTime: serverTimestamp()
+      });
+    } catch (error) {
+      setNewMessage(text);
+    }
+  };
+
+  const closeChat = async (sessionId: string) => {
+    try {
+      await updateDoc(doc(db, 'chatSessions', sessionId), { status: 'closed' });
+      if (selectedChat?.id === sessionId) setSelectedChat(null);
+    } catch (error) {
+      console.error('Error closing chat:', error);
+    }
+  };
+
+  // User Handlers
+  const handleDeleteUser = async (userId: number) => {
+    if (window.confirm('Are you sure you want to delete this user?')) {
+      try {
+        await API.delete(`/admin/users/${userId}`);
+        fetchUsers();
+        fetchAllData();
+      } catch (error) {
+        alert('Error deleting user');
+      }
+    }
+  };
+
+  // Helpers
+  const formatTime = (timestamp: Timestamp) => {
+    if (!timestamp) return '';
+    return timestamp.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  };
+
+  const formatDate = (timestamp: Timestamp) => {
+    if (!timestamp) return '';
+    const date = timestamp.toDate();
+    const now = new Date();
+    const diffDays = Math.floor((now.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
+    if (diffDays === 0) return formatTime(timestamp);
+    if (diffDays === 1) return 'Yesterday';
+    return date.toLocaleDateString();
+  };
+
+  const activeChats = chatSessions.filter(c => c.status === 'active').length;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-900 flex">
+      {/* Sidebar */}
+      <aside className={`${sidebarCollapsed ? 'w-20' : 'w-64'} bg-gray-800 border-r border-gray-700 transition-all duration-300 flex flex-col`}>
+        {/* Logo */}
+        <div className="p-4 border-b border-gray-700">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
+              <span className="text-white font-bold text-lg">T</span>
+            </div>
+            {!sidebarCollapsed && <span className="text-white font-semibold">Tech Job Adda</span>}
+          </div>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 p-4 space-y-2">
+          {[
+            { id: 'overview', label: 'Overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
+            { id: 'jobs', label: 'Jobs', icon: 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+            { id: 'users', label: 'Users', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
+            { id: 'chat', label: 'Chat Support', icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z', badge: activeChats }
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id as any)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${
+                activeTab === item.id 
+                  ? 'bg-blue-600 text-white' 
+                  : 'text-gray-400 hover:text-white hover:bg-gray-700'
+              }`}
+            >
+              <svg className="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
+              </svg>
+              {!sidebarCollapsed && (
+                <>
+                  <span className="flex-1 text-left">{item.label}</span>
+                  {item.badge && item.badge > 0 && (
+                    <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full">{item.badge}</span>
+                  )}
+                </>
+              )}
+              {sidebarCollapsed && item.badge && item.badge > 0 && (
+                <span className="absolute left-12 bg-red-500 text-white text-xs w-5 h-5 rounded-full flex items-center justify-center">{item.badge}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        {/* Collapse Button */}
+        <div className="p-4 border-t border-gray-700">
+          <button
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 text-gray-400 hover:text-white rounded-lg hover:bg-gray-700"
+          >
+            <svg className={`w-5 h-5 transition-transform ${sidebarCollapsed ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+            </svg>
+          </button>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 overflow-hidden">
+        {/* Header */}
+        <header className="bg-gray-800 border-b border-gray-700 px-6 py-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h1 className="text-2xl font-bold text-white capitalize">{activeTab}</h1>
+              <p className="text-gray-400 text-sm">Welcome back, {currentUser?.username || 'Admin'}</p>
+            </div>
+            <div className="flex items-center gap-4">
+              {activeTab === 'jobs' && (
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setShowAIJobForm(true)}
+                    className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 flex items-center gap-2"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    AI Import
+                  </button>
+                  <button
+                    onClick={() => { resetJobForm(); setEditingJob(null); setShowJobForm(true); }}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                    Add Job
+                  </button>
+                </div>
+              )}
+              <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full flex items-center justify-center text-white font-semibold">
+                {currentUser?.username?.charAt(0).toUpperCase() || 'A'}
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Content Area */}
+        <div className="p-6 h-[calc(100vh-80px)] overflow-y-auto">
+          {/* Overview Tab */}
+          {activeTab === 'overview' && (
+            <div className="space-y-6">
+              {/* Stats Grid */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-gray-400 text-sm">Total Jobs</p>
+                      <p className="text-3xl font-bold text-white mt-1">{stats.totalJobs}</p>
+                    </div>
+                    <div className="w-12 h-12 bg-blue-500/20 rounded-lg flex items-center justify-center">
+                      <svg className="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-gray-400 text-sm">Total Users</p>
+                      <p className="text-3xl font-bold text-white mt-1">{userStats.totalUsers}</p>
+                    </div>
+                    <div className="w-12 h-12 bg-green-500/20 rounded-lg flex items-center justify-center">
+                      <svg className="w-6 h-6 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-gray-400 text-sm">Companies</p>
+                      <p className="text-3xl font-bold text-white mt-1">{stats.companiesHiring}</p>
+                    </div>
+                    <div className="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                      <svg className="w-6 h-6 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+
+                <button 
+                  onClick={() => setActiveTab('chat')}
+                  className="bg-gray-800 rounded-xl p-6 border border-gray-700 hover:border-blue-500 transition-colors text-left"
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-gray-400 text-sm">Active Chats</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <p className="text-3xl font-bold text-white">{activeChats}</p>
+                        {activeChats > 0 && <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>}
+                      </div>
+                    </div>
+                    <div className="w-12 h-12 bg-orange-500/20 rounded-lg flex items-center justify-center">
+                      <svg className="w-6 h-6 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                      </svg>
+                    </div>
+                  </div>
+                </button>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {/* Recent Jobs */}
+                <div className="bg-gray-800 rounded-xl border border-gray-700">
+                  <div className="p-4 border-b border-gray-700 flex items-center justify-between">
+                    <h3 className="text-white font-semibold">Recent Jobs</h3>
+                    <button onClick={() => setActiveTab('jobs')} className="text-blue-400 text-sm hover:text-blue-300">View All</button>
+                  </div>
+                  <div className="p-4 space-y-3">
+                    {jobs.slice(0, 5).map((job) => (
+                      <div key={job.id} className="flex items-center justify-between p-3 bg-gray-700/50 rounded-lg">
+                        <div>
+                          <p className="text-white font-medium">{job.title}</p>
+                          <p className="text-gray-400 text-sm">{job.company}</p>
+                        </div>
+                        <span className={`px-2 py-1 text-xs rounded-full ${job.isReferralJob ? 'bg-purple-500/20 text-purple-400' : 'bg-blue-500/20 text-blue-400'}`}>
+                          {job.isReferralJob ? 'Referral' : 'Normal'}
+                        </span>
+                      </div>
+                    ))}
+                    {jobs.length === 0 && <p className="text-gray-500 text-center py-4">No jobs yet</p>}
+                  </div>
+                </div>
+
+                {/* Recent Chats */}
+                <div className="bg-gray-800 rounded-xl border border-gray-700">
+                  <div className="p-4 border-b border-gray-700 flex items-center justify-between">
+                    <h3 className="text-white font-semibold">Recent Chats</h3>
+                    <button onClick={() => setActiveTab('chat')} className="text-blue-400 text-sm hover:text-blue-300">View All</button>
+                  </div>
+                  <div className="p-4 space-y-3">
+                    {chatSessions.slice(0, 5).map((chat) => (
+                      <div 
+                        key={chat.id} 
+                        onClick={() => { setSelectedChat(chat); setActiveTab('chat'); }}
+                        className="flex items-center justify-between p-3 bg-gray-700/50 rounded-lg cursor-pointer hover:bg-gray-700"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full flex items-center justify-center text-white text-sm font-semibold">
+                            {chat.userName.charAt(0).toUpperCase()}
+                          </div>
+                          <div>
+                            <p className="text-white font-medium">{chat.userName}</p>
+                            <p className="text-gray-400 text-xs truncate max-w-[150px]">{chat.lastMessage || 'No messages'}</p>
+                          </div>
+                        </div>
+                        <span className={`w-2 h-2 rounded-full ${chat.status === 'active' ? 'bg-green-500' : 'bg-gray-500'}`}></span>
+                      </div>
+                    ))}
+                    {chatSessions.length === 0 && <p className="text-gray-500 text-center py-4">No chats yet</p>}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Jobs Tab */}
+          {activeTab === 'jobs' && (
+            <div className="bg-gray-800 rounded-xl border border-gray-700">
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead className="bg-gray-700/50">
+                    <tr>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Job Title</th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Company</th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Location</th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Type</th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Posted</th>
+                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-700">
+                    {jobs.map((job) => (
+                      <tr key={job.id} className="hover:bg-gray-700/50">
+                        <td className="px-6 py-4 text-white font-medium">{job.title}</td>
+                        <td className="px-6 py-4 text-gray-300">{job.company}</td>
+                        <td className="px-6 py-4 text-gray-300">{job.location}</td>
+                        <td className="px-6 py-4">
+                          <span className={`px-2 py-1 text-xs rounded-full ${job.isReferralJob ? 'bg-purple-500/20 text-purple-400' : 'bg-blue-500/20 text-blue-400'}`}>
+                            {job.isReferralJob ? 'Referral' : 'Normal'}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-gray-400 text-sm">{new Date(job.postedDate).toLocaleDateString()}</td>
+                        <td className="px-6 py-4">
+                          <div className="flex gap-2">
+                            <button onClick={() => handleEditJob(job)} className="text-blue-400 hover:text-blue-300">Edit</button>
+                            <button onClick={() => handleDeleteJob(job.id)} className="text-red-400 hover:text-red-300">Delete</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                {jobs.length === 0 && <p className="text-gray-500 text-center py-8">No jobs found</p>}
+              </div>
+            </div>
+          )}
+
+          {/* Users Tab */}
+          {activeTab === 'users' && (
+            <div className="space-y-6">
+              {/* User Stats */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <p className="text-gray-400 text-sm">Total Users</p>
+                  <p className="text-3xl font-bold text-white mt-1">{userStats.totalUsers}</p>
+                </div>
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <p className="text-gray-400 text-sm">Regular Users</p>
+                  <p className="text-3xl font-bold text-green-400 mt-1">{userStats.regularUsers}</p>
+                </div>
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <p className="text-gray-400 text-sm">Admins</p>
+                  <p className="text-3xl font-bold text-purple-400 mt-1">{userStats.adminCount}</p>
+                </div>
+              </div>
+
+              {/* Users Table */}
+              <div className="bg-gray-800 rounded-xl border border-gray-700">
+                {usersLoading ? (
+                  <div className="p-8 text-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div></div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gray-700/50">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">ID</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Username</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Email</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Role</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-700">
+                        {users.map((user) => (
+                          <tr key={user.id} className="hover:bg-gray-700/50">
+                            <td className="px-6 py-4 text-gray-400">#{user.id}</td>
+                            <td className="px-6 py-4 text-white font-medium">{user.username}</td>
+                            <td className="px-6 py-4 text-gray-300">{user.email}</td>
+                            <td className="px-6 py-4">
+                              {user.roles?.includes('ADMIN') ? (
+                                <span className="px-2 py-1 text-xs rounded-full bg-purple-500/20 text-purple-400">Admin</span>
+                              ) : (
+                                <span className="px-2 py-1 text-xs rounded-full bg-green-500/20 text-green-400">User</span>
+                              )}
+                            </td>
+                            <td className="px-6 py-4">
+                              {!user.roles?.includes('ADMIN') && (
+                                <button onClick={() => handleDeleteUser(user.id)} className="text-red-400 hover:text-red-300 text-sm">Delete</button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    {users.length === 0 && <p className="text-gray-500 text-center py-8">No users found</p>}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Chat Tab */}
+          {activeTab === 'chat' && (
+            <div className="h-[calc(100vh-160px)] flex gap-6">
+              {/* Chat List */}
+              <div className="w-80 bg-gray-800 rounded-xl border border-gray-700 flex flex-col">
+                <div className="p-4 border-b border-gray-700">
+                  <h3 className="text-white font-semibold">Conversations ({chatSessions.length})</h3>
+                </div>
+                <div className="flex-1 overflow-y-auto">
+                  {chatSessions.map((chat) => (
+                    <div
+                      key={chat.id}
+                      onClick={() => setSelectedChat(chat)}
+                      className={`p-4 border-b border-gray-700 cursor-pointer hover:bg-gray-700/50 transition-colors ${
+                        selectedChat?.id === chat.id ? 'bg-blue-600/20 border-l-2 border-l-blue-500' : ''
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full flex items-center justify-center text-white font-semibold">
+                          {chat.userName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between">
+                            <p className="text-white font-medium truncate">{chat.userName}</p>
+                            <span className={`w-2 h-2 rounded-full ${chat.status === 'active' ? 'bg-green-500' : 'bg-gray-500'}`}></span>
+                          </div>
+                          <p className="text-gray-400 text-xs truncate">{chat.userEmail}</p>
+                          <p className="text-gray-500 text-xs mt-1 truncate">{chat.lastMessage || 'No messages'}</p>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                  {chatSessions.length === 0 && (
+                    <div className="p-8 text-center text-gray-500">
+                      <svg className="w-12 h-12 mx-auto mb-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                      </svg>
+                      <p>No conversations yet</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Chat Messages */}
+              <div className="flex-1 bg-gray-800 rounded-xl border border-gray-700 flex flex-col">
+                {selectedChat ? (
+                  <>
+                    {/* Chat Header */}
+                    <div className="p-4 border-b border-gray-700 flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full flex items-center justify-center text-white font-semibold">
+                          {selectedChat.userName.charAt(0).toUpperCase()}
+                        </div>
+                        <div>
+                          <p className="text-white font-medium">{selectedChat.userName}</p>
+                          <p className="text-gray-400 text-xs">{selectedChat.userEmail}</p>
+                        </div>
+                      </div>
+                      {selectedChat.status === 'active' && (
+                        <button
+                          onClick={() => closeChat(selectedChat.id)}
+                          className="px-3 py-1 text-sm text-red-400 hover:bg-red-500/20 rounded-lg transition-colors"
+                        >
+                          Close Chat
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Messages */}
+                    <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                      {messages.map((msg) => (
+                        <div key={msg.id} className={`flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
+                          <div className={`max-w-[70%] px-4 py-2 rounded-2xl ${
+                            msg.sender === 'admin'
+                              ? 'bg-blue-600 text-white rounded-br-md'
+                              : 'bg-gray-700 text-white rounded-bl-md'
+                          }`}>
+                            <p className="text-sm">{msg.text}</p>
+                            <p className="text-xs mt-1 opacity-70">{formatTime(msg.timestamp)}</p>
+                          </div>
+                        </div>
+                      ))}
+                      <div ref={messagesEndRef} />
+                    </div>
+
+                    {/* Reply Input */}
+                    {selectedChat.status === 'active' ? (
+                      <form onSubmit={sendMessage} className="p-4 border-t border-gray-700">
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={newMessage}
+                            onChange={(e) => setNewMessage(e.target.value)}
+                            placeholder="Type your reply..."
+                            className="flex-1 px-4 py-2 bg-gray-700 border border-gray-600 rounded-full text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                          />
+                          <button
+                            type="submit"
+                            disabled={!newMessage.trim()}
+                            className="px-6 py-2 bg-blue-600 text-white rounded-full hover:bg-blue-700 disabled:opacity-50"
+                          >
+                            Send
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="p-4 border-t border-gray-700 text-center text-gray-500">
+                        This conversation has been closed
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex-1 flex items-center justify-center text-gray-500">
+                    <div className="text-center">
+                      <svg className="w-16 h-16 mx-auto mb-4 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                      </svg>
+                      <p className="text-lg">Select a conversation</p>
+                      <p className="text-sm">Choose a chat from the list to start replying</p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Job Form Modal */}
+      {showJobForm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-gray-800 rounded-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-gray-700 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-white">{editingJob ? 'Edit Job' : 'Add New Job'}</h2>
+              <button onClick={() => setShowJobForm(false)} className="text-gray-400 hover:text-white">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <form onSubmit={handleJobSubmit} className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Job Title</label>
+                  <input type="text" value={jobForm.title} onChange={(e) => setJobForm({...jobForm, title: e.target.value})} required
+                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white" />
+                </div>
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Company</label>
+                  <input type="text" value={jobForm.company} onChange={(e) => setJobForm({...jobForm, company: e.target.value})} required
+                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Location</label>
+                  <input type="text" value={jobForm.location} onChange={(e) => setJobForm({...jobForm, location: e.target.value})} required
+                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white" />
+                </div>
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Salary</label>
+                  <input type="text" value={jobForm.salary} onChange={(e) => setJobForm({...jobForm, salary: e.target.value})}
+                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">Description</label>
+                <textarea value={jobForm.description} onChange={(e) => setJobForm({...jobForm, description: e.target.value})} rows={4} required
+                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white" />
+              </div>
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">Requirements</label>
+                <textarea value={jobForm.requirements} onChange={(e) => setJobForm({...jobForm, requirements: e.target.value})} rows={3}
+                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white" />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Job Type</label>
+                  <select value={jobForm.jobType} onChange={(e) => setJobForm({...jobForm, jobType: e.target.value})}
+                    className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white">
+                    <option value="FULL_TIME">Full Time</option>
+                    <option value="PART_TIME">Part Time</option>
+                    <option value="CONTRACT">Contract</option>
+                    <option value="INTERNSHIP">Internship</option>
+                  </select>
+                </div>
+                <div className="flex items-center gap-2 pt-6">
+                  <input type="checkbox" id="referral" checked={jobForm.isReferralJob} 
+                    onChange={(e) => setJobForm({...jobForm, isReferralJob: e.target.checked})}
+                    className="w-4 h-4 rounded" />
+                  <label htmlFor="referral" className="text-gray-300">Referral Job</label>
+                </div>
+              </div>
+              <div className="flex justify-end gap-3 pt-4">
+                <button type="button" onClick={() => setShowJobForm(false)} className="px-4 py-2 text-gray-400 hover:text-white">Cancel</button>
+                <button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                  {editingJob ? 'Update Job' : 'Create Job'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* AI Job Modal */}
+      {showAIJobForm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-gray-800 rounded-xl w-full max-w-xl">
+            <div className="p-6 border-b border-gray-700 flex items-center justify-between">
+              <h2 className="text-xl font-semibold text-white">AI Job Import</h2>
+              <button onClick={() => { setShowAIJobForm(false); setAiPreview(null); setAiJobUrl(''); }} className="text-gray-400 hover:text-white">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">Job URL</label>
+                <div className="flex gap-2">
+                  <input type="url" value={aiJobUrl} onChange={(e) => setAiJobUrl(e.target.value)} placeholder="https://..."
+                    className="flex-1 px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white" />
+                  <button type="button" onClick={handleAIPreview} disabled={aiProcessing || !aiJobUrl.trim()}
+                    className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 disabled:opacity-50">
+                    {aiProcessing ? 'Processing...' : 'Fetch'}
+                  </button>
+                </div>
+              </div>
+              {aiPreview && (
+                <div className="bg-gray-700/50 rounded-lg p-4 space-y-2">
+                  <p className="text-white font-medium">{aiPreview.title}</p>
+                  <p className="text-gray-400 text-sm">{aiPreview.company} • {aiPreview.location}</p>
+                  <button onClick={applyAIPreview} className="w-full mt-4 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                    Use This Job
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

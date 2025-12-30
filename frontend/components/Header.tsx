@@ -152,6 +152,25 @@ export default function Header() {
               )}
             </Link>
             <Link
+              to="/tools"
+              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                isActive('/tools') || location.pathname.startsWith('/tools/')
+                  ? 'text-indigo-600 bg-indigo-50 shadow-md' 
+                  : 'text-gray-700 hover:text-indigo-600 hover:bg-indigo-50'
+              }`}
+            >
+              <span className="relative z-10 flex items-center gap-1">
+                Tools
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </span>
+              {(isActive('/tools') || location.pathname.startsWith('/tools/')) && (
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-indigo-600 rounded-full pulse-blue"></div>
+              )}
+            </Link>
+            <Link
               to="/about"
               className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                 isActive('/about') 
@@ -198,7 +217,10 @@ export default function Header() {
           <div className="hidden md:flex items-center space-x-3">
             {user ? (
               <div className="flex items-center space-x-4">
-                <div className="flex items-center space-x-2 px-3 py-2 bg-gray-50 rounded-lg">
+                <Link
+                  to="/profile"
+                  className="flex items-center space-x-2 px-3 py-2 bg-gray-50 rounded-lg hover:bg-gray-100 transition-all duration-200"
+                >
                   <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center">
                     <span className="text-white text-sm font-medium">
                       {user.username.charAt(0).toUpperCase()}
@@ -207,7 +229,7 @@ export default function Header() {
                   <span className="text-sm font-medium text-gray-700">
                     {user.username}
                   </span>
-                </div>
+                </Link>
                 <button
                   onClick={handleLogout}
                   className="px-4 py-2 text-sm font-medium text-gray-700 border-2 border-gray-200 rounded-lg hover:bg-gray-50 hover:border-gray-300 transition-all duration-200 hover:shadow-md"
@@ -316,6 +338,22 @@ export default function Header() {
                 </svg>
                 Resume Builder
               </Link>
+
+              <Link
+                to="/tools"
+                onClick={() => setIsMenuOpen(false)}
+                className={`mobile-menu-item flex items-center px-4 py-3 rounded-lg text-base font-medium transition-all duration-200 ${
+                  isActive('/tools') || location.pathname.startsWith('/tools/')
+                    ? 'text-indigo-600 bg-indigo-50 shadow-md' 
+                    : 'text-gray-700 hover:text-indigo-600 hover:bg-indigo-50'
+                }`}
+              >
+                <svg className="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                PDF Tools
+              </Link>
               
               <Link
                 to="/about"
@@ -367,7 +405,11 @@ export default function Header() {
               
               {user ? (
                 <div className="border-t border-gray-100 pt-4 mt-4">
-                  <div className="flex items-center px-4 py-3 bg-gray-50 rounded-lg mb-3">
+                  <Link
+                    to="/profile"
+                    onClick={() => setIsMenuOpen(false)}
+                    className="flex items-center px-4 py-3 bg-gray-50 rounded-lg mb-3 hover:bg-gray-100 transition-all duration-200"
+                  >
                     <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-600 rounded-full flex items-center justify-center mr-3">
                       <span className="text-white font-medium">
                         {user.username.charAt(0).toUpperCase()}
@@ -378,10 +420,10 @@ export default function Header() {
                         {user.username}
                       </div>
                       <div className="text-xs text-gray-500">
-                        {user.email}
+                        View Profile
                       </div>
                     </div>
-                  </div>
+                  </Link>
                   <button
                     onClick={() => {
                       handleLogout();

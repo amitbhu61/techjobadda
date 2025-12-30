@@ -39,6 +39,8 @@ import { TEMPLATES } from '../components/constants/templates';
 import { getSkillSuggestions, normalizeSkill } from '../utils/skillSuggestions';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import { pdf } from '@react-pdf/renderer';
+import ResumePDFDocument from '../components/ResumePDFDocument';
 import { dummyResumeData } from '../components/templates/dummyResumeData';
 import api from '../services/api';
 
@@ -118,7 +120,7 @@ async function importResumeFile(
 ) {
   const input = document.createElement('input');
   input.type = 'file';
-  input.accept = '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+  input.accept = '.pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   
   input.onchange = async (e: any) => {
     const file = e.target.files?.[0];
@@ -444,149 +446,188 @@ const ResumeBuilder: React.FC = () => {
   }), [resumeData, mergedSkillsForRender]);
 
   // --- PDF DOWNLOAD HANDLER (handleDownloadPDF) ---
- const handleDownloadPDF = async () => {
-  if (isGenerating) return;
+  // Generates text-based PDF that can be re-imported
+  const handleDownloadPDF = async () => {
+    if (isGenerating) return;
 
-  setIsGenerating(true);
-  toast.loading('Generating professional PDF...', { duration: 3000 });
+    setIsGenerating(true);
+    const loadingToast = toast.loading('Generating PDF...');
 
-  try {
-    const node = document.getElementById('resume-pdf-content');
-    if (!node) {
-      toast.error('Resume content not found. Please try refreshing the page.');
-      return;
+    try {
+      // Generate text-based PDF using @react-pdf/renderer
+      const blob = await pdf(<ResumePDFDocument resumeData={resumeData} />).toBlob();
+      
+      // Create download link
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      
+      const fileName = (resumeData.personalInfo.fullName || 'resume')
+        .replace(/\s+/g, '_')
+        .replace(/[^a-z0-9_]/gi, '')
+        .toLowerCase();
+
+      link.href = url;
+      link.download = `${fileName}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      toast.dismiss(loadingToast);
+      toast.success('PDF downloaded successfully! This PDF can be re-imported.', { duration: 4000 });
+    } catch (e) {
+      console.error('PDF Generation Error:', e);
+      toast.dismiss(loadingToast);
+      toast.error('Failed to generate PDF. Please try again.');
+    } finally {
+      setIsGenerating(false);
     }
+  };
 
-    const pageEl = (node.querySelector('.resume-page') as HTMLElement) || (node as HTMLElement);
-    const clone = pageEl.cloneNode(true) as HTMLElement;
-    clone.style.boxShadow = 'none';
-    clone.style.borderRadius = '0';
+  // --- IMAGE-BASED PDF DOWNLOAD (for exact template appearance) ---
+  const handleDownloadImagePDF = async () => {
+    if (isGenerating) return;
 
-    const sandbox = document.createElement('div');
-    sandbox.style.position = 'fixed';
-    sandbox.style.left = '-10000px';
-    sandbox.style.top = '0';
-    sandbox.style.background = '#ffffff';
-    sandbox.appendChild(clone);
-    document.body.appendChild(sandbox);
+    setIsGenerating(true);
+    toast.loading('Generating high-fidelity PDF...', { duration: 3000 });
 
-    await new Promise(requestAnimationFrame);
-    if (document.fonts && document.fonts.ready) {
-      await document.fonts.ready;
-    }
-
-    const waitForImages = async (root: HTMLElement) => {
-      const imgs = Array.from(root.querySelectorAll('img')) as HTMLImageElement[];
-      await Promise.all(
-        imgs.map(img =>
-          new Promise<void>(resolve => {
-            if (img.complete) return resolve();
-            const onDone = () => {
-              img.removeEventListener('load', onDone);
-              img.removeEventListener('error', onDone);
-              resolve();
-            };
-            img.addEventListener('load', onDone);
-            img.addEventListener('error', onDone);
-          })
-        )
-      );
-    };
-    await waitForImages(clone);
-
-    const canvas = await html2canvas(clone, {
-      scale: 2.5, // Higher DPI for professional quality
-      backgroundColor: '#ffffff',
-      useCORS: true,
-      allowTaint: false,
-      logging: false
-    });
-
-    document.body.removeChild(sandbox);
-
-    const JPEG_QUALITY = 0.95; // Sharp clarity
-    const imgData = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
-
-    const pdf = new jsPDF({
-      orientation: 'portrait',
-      unit: 'pt',
-      format: 'letter',
-      compress: true
-    });
-
-    pdf.setProperties({
-      title: `${resumeData.personalInfo.fullName || 'Professional'} Resume`,
-      subject: 'Professional Resume',
-      author: resumeData.personalInfo.fullName || 'Resume Builder',
-      keywords: 'resume, professional, career',
-      creator: 'Professional Resume Builder'
-    });
-
-    const pageWidth = pdf.internal.pageSize.getWidth();
-    const pageHeight = pdf.internal.pageSize.getHeight();
-
-    const topMargin = 20;
-    const sideMargin = 20;
-    const bottomMargin = 20;
-
-    const contentWidth = pageWidth - sideMargin * 2;
-    const contentHeight = pageHeight - topMargin - bottomMargin;
-
-    const scale = contentWidth / canvas.width;
-    const scaledWidth = contentWidth;
-    const scaledHeight = canvas.height * scale;
-
-    const xOffset = sideMargin;
-    const yOffset = topMargin;
-
-    if (scaledHeight <= contentHeight) {
-      pdf.addImage(imgData, 'JPEG', xOffset, yOffset, scaledWidth, scaledHeight, undefined, 'MEDIUM');
-    } else {
-      let currentY = 0;
-      const pageContentHeight = contentHeight;
-      const sourcePageHeight = canvas.height * (pageContentHeight / scaledHeight);
-
-      while (currentY < canvas.height) {
-        if (currentY > 0) pdf.addPage();
-        const remainingHeight = canvas.height - currentY;
-        const sliceHeight = Math.min(sourcePageHeight, remainingHeight);
-
-        const sliceCanvas = document.createElement('canvas');
-        sliceCanvas.width = canvas.width;
-        sliceCanvas.height = Math.ceil(sliceHeight);
-        const ctx = sliceCanvas.getContext('2d');
-        if (ctx) {
-          ctx.imageSmoothingEnabled = true;
-          ctx.imageSmoothingQuality = 'high';
-          ctx.fillStyle = '#ffffff';
-          ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
-          ctx.drawImage(canvas, 0, currentY, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
-        }
-
-        const sliceImg = sliceCanvas.toDataURL('image/jpeg', JPEG_QUALITY);
-        const sliceScaledHeight = sliceHeight * scale;
-        pdf.addImage(sliceImg, 'JPEG', xOffset, yOffset, scaledWidth, sliceScaledHeight, undefined, 'MEDIUM');
-
-        currentY += sliceHeight;
+    try {
+      const node = document.getElementById('resume-pdf-content');
+      if (!node) {
+        toast.error('Resume content not found. Please try refreshing the page.');
+        return;
       }
+
+      const pageEl = (node.querySelector('.resume-page') as HTMLElement) || (node as HTMLElement);
+      const clone = pageEl.cloneNode(true) as HTMLElement;
+      clone.style.boxShadow = 'none';
+      clone.style.borderRadius = '0';
+
+      const sandbox = document.createElement('div');
+      sandbox.style.position = 'fixed';
+      sandbox.style.left = '-10000px';
+      sandbox.style.top = '0';
+      sandbox.style.background = '#ffffff';
+      sandbox.appendChild(clone);
+      document.body.appendChild(sandbox);
+
+      await new Promise(requestAnimationFrame);
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      const waitForImages = async (root: HTMLElement) => {
+        const imgs = Array.from(root.querySelectorAll('img')) as HTMLImageElement[];
+        await Promise.all(
+          imgs.map(img =>
+            new Promise<void>(resolve => {
+              if (img.complete) return resolve();
+              const onDone = () => {
+                img.removeEventListener('load', onDone);
+                img.removeEventListener('error', onDone);
+                resolve();
+              };
+              img.addEventListener('load', onDone);
+              img.addEventListener('error', onDone);
+            })
+          )
+        );
+      };
+      await waitForImages(clone);
+
+      const canvas = await html2canvas(clone, {
+        scale: 2.5,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        allowTaint: false,
+        logging: false
+      });
+
+      document.body.removeChild(sandbox);
+
+      const JPEG_QUALITY = 0.95;
+      const imgData = canvas.toDataURL('image/jpeg', JPEG_QUALITY);
+
+      const pdfDoc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'pt',
+        format: 'letter',
+        compress: true
+      });
+
+      pdfDoc.setProperties({
+        title: `${resumeData.personalInfo.fullName || 'Professional'} Resume`,
+        subject: 'Professional Resume',
+        author: resumeData.personalInfo.fullName || 'Resume Builder',
+        keywords: 'resume, professional, career',
+        creator: 'Professional Resume Builder'
+      });
+
+      const pageWidth = pdfDoc.internal.pageSize.getWidth();
+      const pageHeight = pdfDoc.internal.pageSize.getHeight();
+
+      const topMargin = 20;
+      const sideMargin = 20;
+      const bottomMargin = 20;
+
+      const contentWidth = pageWidth - sideMargin * 2;
+      const contentHeight = pageHeight - topMargin - bottomMargin;
+
+      const scale = contentWidth / canvas.width;
+      const scaledWidth = contentWidth;
+      const scaledHeight = canvas.height * scale;
+
+      const xOffset = sideMargin;
+      const yOffset = topMargin;
+
+      if (scaledHeight <= contentHeight) {
+        pdfDoc.addImage(imgData, 'JPEG', xOffset, yOffset, scaledWidth, scaledHeight, undefined, 'MEDIUM');
+      } else {
+        let currentY = 0;
+        const pageContentHeight = contentHeight;
+        const sourcePageHeight = canvas.height * (pageContentHeight / scaledHeight);
+
+        while (currentY < canvas.height) {
+          if (currentY > 0) pdfDoc.addPage();
+          const remainingHeight = canvas.height - currentY;
+          const sliceHeight = Math.min(sourcePageHeight, remainingHeight);
+
+          const sliceCanvas = document.createElement('canvas');
+          sliceCanvas.width = canvas.width;
+          sliceCanvas.height = Math.ceil(sliceHeight);
+          const ctx = sliceCanvas.getContext('2d');
+          if (ctx) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+            ctx.drawImage(canvas, 0, currentY, canvas.width, sliceHeight, 0, 0, canvas.width, sliceHeight);
+          }
+
+          const sliceImg = sliceCanvas.toDataURL('image/jpeg', JPEG_QUALITY);
+          const sliceScaledHeight = sliceHeight * scale;
+          pdfDoc.addImage(sliceImg, 'JPEG', xOffset, yOffset, scaledWidth, sliceScaledHeight, undefined, 'MEDIUM');
+
+          currentY += sliceHeight;
+        }
+      }
+
+      const fileName = (resumeData.personalInfo.fullName || 'resume')
+        .replace(/\s+/g, '_')
+        .replace(/[^a-z0-9_]/gi, '')
+        .toLowerCase();
+
+      pdfDoc.save(`${fileName}_styled.pdf`);
+      toast.dismiss();
+      toast.success('Styled PDF downloaded! Note: This version cannot be re-imported.', { duration: 4000 });
+    } catch (e) {
+      console.error('PDF Generation Error:', e);
+      toast.dismiss();
+      toast.error('Failed to generate PDF. Please check your content and try again.');
+    } finally {
+      setIsGenerating(false);
     }
-
-    const fileName = (resumeData.personalInfo.fullName || 'resume')
-      .replace(/\s+/g, '_')
-      .replace(/[^a-z0-9_]/gi, '')
-      .toLowerCase();
-
-    pdf.save(`${fileName}.pdf`);
-    toast.dismiss();
-    toast.success('Professional PDF downloaded successfully!', { duration: 4000 });
-  } catch (e) {
-    console.error('PDF Generation Error:', e);
-    toast.dismiss();
-    toast.error('Failed to generate PDF. Please check your content and try again.');
-  } finally {
-    setIsGenerating(false);
-  }
-};
+  };
 
 
 
@@ -611,7 +652,7 @@ const ResumeBuilder: React.FC = () => {
               <span className="font-semibold text-blue-600"> Choose from expertly designed templates</span> and 
               <span className="font-semibold text-indigo-600"> download in PDF format instantly</span>.
             </p>
-            <div className="mt-6 flex justify-center items-center space-x-8 text-sm text-gray-500">
+            <div className="mt-6 flex flex-wrap justify-center items-center gap-4 md:gap-8 text-sm text-gray-500">
               <div className="flex items-center">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 text-green-500 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -629,6 +670,51 @@ const ResumeBuilder: React.FC = () => {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
                 Professional Layouts
+              </div>
+            </div>
+
+            {/* Privacy & Security Banner */}
+            <div className="mt-8 bg-gradient-to-r from-green-50 to-emerald-50 border border-green-200 rounded-xl p-4">
+              <div className="flex items-center justify-center gap-2 mb-3">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                </svg>
+                <span className="text-green-800 font-semibold">Your files never leave your browser - 100% private & secure</span>
+              </div>
+              <div className="flex flex-wrap justify-center gap-6 text-sm">
+                <div className="flex items-center gap-2 text-gray-700">
+                  <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-800">100% Private</p>
+                    <p className="text-xs text-gray-500">All processing happens in your browser</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-gray-700">
+                  <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-800">Lightning Fast</p>
+                    <p className="text-xs text-gray-500">No uploads - instant processing</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 text-gray-700">
+                  <div className="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-purple-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <p className="font-medium text-gray-800">Your Device Only</p>
+                    <p className="text-xs text-gray-500">Files never leave your computer</p>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -1905,28 +1991,61 @@ const ResumeBuilder: React.FC = () => {
                     Live Preview
                   </h3>
                   <div className="flex gap-3">
-                    <button
-                      onClick={handleDownloadPDF}
-                      disabled={isGenerating}
-                      className={[
-                        "inline-flex items-center text-sm px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-md",
-                        isGenerating 
-                          ? "bg-gray-400 text-gray-700 cursor-not-allowed" 
-                          : "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 hover:shadow-lg"
-                      ].join(' ')}
-                    >
-                      {isGenerating ? (
-                        <svg className="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                        </svg>
-                      )}
-                      {isGenerating ? 'Generating...' : 'Download PDF'}
-                    </button>
+                    {/* Download PDF Dropdown */}
+                    <div className="relative group">
+                      <button
+                        onClick={handleDownloadPDF}
+                        disabled={isGenerating}
+                        className={[
+                          "inline-flex items-center text-sm px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-md",
+                          isGenerating 
+                            ? "bg-gray-400 text-gray-700 cursor-not-allowed" 
+                            : "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 hover:shadow-lg"
+                        ].join(' ')}
+                        title="Download text-based PDF (can be re-imported)"
+                      >
+                        {isGenerating ? (
+                          <svg className="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                          </svg>
+                        ) : (
+                          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                          </svg>
+                        )}
+                        {isGenerating ? 'Generating...' : 'Download PDF'}
+                      </button>
+                      {/* Dropdown for styled version */}
+                      <div className="absolute left-0 mt-1 w-56 bg-white rounded-lg shadow-xl border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                        <button
+                          onClick={handleDownloadPDF}
+                          disabled={isGenerating}
+                          className="w-full px-4 py-2 text-left text-sm hover:bg-blue-50 rounded-t-lg flex items-center"
+                        >
+                          <svg className="w-4 h-4 mr-2 text-blue-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                          </svg>
+                          <div>
+                            <div className="font-medium text-gray-800">Text PDF</div>
+                            <div className="text-xs text-gray-500">Can be re-imported</div>
+                          </div>
+                        </button>
+                        <button
+                          onClick={handleDownloadImagePDF}
+                          disabled={isGenerating}
+                          className="w-full px-4 py-2 text-left text-sm hover:bg-purple-50 rounded-b-lg flex items-center border-t border-gray-100"
+                        >
+                          <svg className="w-4 h-4 mr-2 text-purple-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                          <div>
+                            <div className="font-medium text-gray-800">Styled PDF</div>
+                            <div className="text-xs text-gray-500">Exact template look</div>
+                          </div>
+                        </button>
+                      </div>
+                    </div>
                     <button
                       onClick={() => importResumeFile(setResumeData, setIsImporting)}
                       disabled={isImporting}

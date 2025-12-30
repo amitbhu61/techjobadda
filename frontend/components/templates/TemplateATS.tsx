@@ -185,7 +185,9 @@ const TemplateATS = forwardRef(function TemplateATS(
               style={{
                 marginBottom: '8px',           // tighter
                 paddingBottom: '2px',
-                borderBottom: '0.5px solid #E5E5E5' // subtle divider between roles
+                borderBottom: '0.5px solid #E5E5E5', // subtle divider between roles
+                pageBreakInside: 'avoid',
+                breakInside: 'avoid'
               }}
             >
               <div
@@ -241,7 +243,9 @@ const TemplateATS = forwardRef(function TemplateATS(
               style={{
                 marginBottom: '7px',
                 paddingBottom: '2px',
-                borderBottom: '0.5px solid #EFEFEF'
+                borderBottom: '0.5px solid #EFEFEF',
+                pageBreakInside: 'avoid',
+                breakInside: 'avoid'
               }}
             >
               <div
@@ -266,7 +270,7 @@ const TemplateATS = forwardRef(function TemplateATS(
 
       <Section title="Projects" hide={!resumeData.projects.length}>
         {resumeData.projects.map(project => (
-          <div key={project.id} style={{ marginBottom: '8px' }}>
+          <div key={project.id} style={{ marginBottom: '8px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
             <div style={{ fontWeight: 700 }}>{project.name}</div>
             {project.technologies && (
               <div style={{ fontSize: '9.5pt', marginTop: '1px' }}>

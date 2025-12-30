@@ -151,7 +151,7 @@ const TemplateMinimal = forwardRef<HTMLDivElement, TemplateProps>(function Templ
             .filter(Boolean)
             .join(' – ');
           return (
-            <div key={exp.id} style={{ marginBottom: '12px' }}>
+            <div key={exp.id} style={{ marginBottom: '12px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', columnGap: '10px', alignItems: 'baseline' }}>
                 <div style={{ fontWeight: 700 }}>{exp.position}</div>
                 <div style={{ fontSize: '9pt', whiteSpace: 'nowrap', color: '#555' }}>{range}</div>
@@ -169,7 +169,7 @@ const TemplateMinimal = forwardRef<HTMLDivElement, TemplateProps>(function Templ
         {(resumeData.education || []).map(e => {
           const rg = [formatDate(e.startDate), formatDate(e.endDate)].filter(Boolean).join(' – ');
           return (
-            <div key={e.id} style={{ marginBottom: '12px' }}>
+            <div key={e.id} style={{ marginBottom: '12px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', columnGap: '10px' }}>
                 <div style={{ fontWeight: 700 }}>
                   {e.degree}
@@ -188,7 +188,7 @@ const TemplateMinimal = forwardRef<HTMLDivElement, TemplateProps>(function Templ
         {(resumeData.projects || []).map(p => {
           const lines = bulletLines(p.description);
           return (
-            <div key={p.id} style={{ marginBottom: '12px' }}>
+            <div key={p.id} style={{ marginBottom: '12px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
               <div style={{ fontWeight: 700 }}>{p.name}</div>
               {p.technologies && (
                 <div style={{ fontSize: '9pt', marginTop: '2px' }}>

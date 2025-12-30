@@ -113,15 +113,15 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <a 
-                  href="#" 
+                <Link 
+                  to="/career-advice" 
                   className="group flex items-center text-gray-300 hover:text-white transition-all duration-200"
                 >
                   <svg className="w-4 h-4 mr-2 text-blue-400 group-hover:text-blue-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                   Career Advice
-                </a>
+                </Link>
               </li>
               <li>
                 <a 
@@ -167,26 +167,26 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a 
-                  href="#" 
+                <Link 
+                  to="/privacy-policy" 
                   className="group flex items-center text-gray-300 hover:text-white transition-all duration-200"
                 >
                   <svg className="w-4 h-4 mr-2 text-green-400 group-hover:text-green-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                   Privacy Policy
-                </a>
+                </Link>
               </li>
               <li>
-                <a 
-                  href="#" 
+                <Link 
+                  to="/terms-of-service" 
                   className="group flex items-center text-gray-300 hover:text-white transition-all duration-200"
                 >
                   <svg className="w-4 h-4 mr-2 text-green-400 group-hover:text-green-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                   Terms of Service
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -221,18 +221,18 @@ export default function Footer() {
             © 2025 Tech Job Adda. All rights reserved. Made with ❤️ for job seekers.
           </p>
           <div className="flex items-center space-x-6 mt-4 md:mt-0">
-            <a 
-              href="#" 
+            <Link 
+              to="/privacy-policy" 
               className="text-gray-400 hover:text-white text-sm transition-all duration-200 hover:underline"
             >
               Privacy
-            </a>
-            <a 
-              href="#" 
+            </Link>
+            <Link 
+              to="/terms-of-service" 
               className="text-gray-400 hover:text-white text-sm transition-all duration-200 hover:underline"
             >
               Terms
-            </a>
+            </Link>
             <a 
               href="#" 
               className="text-gray-400 hover:text-white text-sm transition-all duration-200 hover:underline"

@@ -20,6 +20,10 @@ public class User {
     private String email;
     private String password;
 
+    // Display name for user profile
+    @Column(name = "display_name")
+    private String displayName;
+
     // Firebase UID for Firebase Auth integration
     @Column(unique = true)
     private String firebaseUid;

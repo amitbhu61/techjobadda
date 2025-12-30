@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import ReferralRequestForm from '../components/ReferralRequestForm';
 
@@ -20,14 +20,18 @@ interface JobPosting {
 }
 
 export default function ReferralJobs() {
+  const navigate = useNavigate();
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedJob, setSelectedJob] = useState<JobPosting | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [savedJobs, setSavedJobs] = useState<Set<number>>(new Set());
+  const [savingJobId, setSavingJobId] = useState<number | null>(null);
 
   useEffect(() => {
     fetchReferralJobs();
+    fetchSavedJobs();
   }, []);
 
   const fetchReferralJobs = async () => {
@@ -40,6 +44,55 @@ export default function ReferralJobs() {
       console.error('Error fetching referral jobs:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchSavedJobs = async () => {
+    try {
+      const userDataStr = localStorage.getItem('user');
+      if (!userDataStr) return;
+
+      const userData = JSON.parse(userDataStr);
+      const response = await API.get(`/user/profile/${userData.id}`);
+      const saved = new Set<number>(response.data.savedJobs.map((s: any) => Number(s.job.id)));
+      setSavedJobs(saved);
+    } catch (err) {
+      console.error('Error fetching saved jobs:', err);
+    }
+  };
+
+  const handleSaveJob = async (jobId: number) => {
+    const userDataStr = localStorage.getItem('user');
+    if (!userDataStr) {
+      navigate('/login');
+      return;
+    }
+
+    setSavingJobId(jobId);
+    try {
+      const userData = JSON.parse(userDataStr);
+      
+      if (savedJobs.has(jobId)) {
+        // Unsave
+        await API.delete(`/user/profile/save-job/${userData.id}/${jobId}`);
+        setSavedJobs(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(jobId);
+          return newSet;
+        });
+      } else {
+        // Save
+        await API.post('/user/profile/save-job', {
+          userId: userData.id,
+          jobId: jobId
+        });
+        setSavedJobs(prev => new Set([...prev, jobId]));
+      }
+    } catch (err: any) {
+      console.error('Error saving job:', err);
+      alert(err.response?.data?.error || 'Failed to save job');
+    } finally {
+      setSavingJobId(null);
     }
   };
 
@@ -193,6 +246,25 @@ export default function ReferralJobs() {
 
               {/* Actions */}
               <div className="flex gap-2 mt-auto">
+                <button
+                  onClick={() => handleSaveJob(job.id)}
+                  disabled={savingJobId === job.id}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    savedJobs.has(job.id)
+                      ? 'bg-red-50 text-red-600 hover:bg-red-100'
+                      : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  } ${savingJobId === job.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  title={savedJobs.has(job.id) ? 'Unsave job' : 'Save job'}
+                >
+                  <svg 
+                    className="w-4 h-4" 
+                    fill={savedJobs.has(job.id) ? 'currentColor' : 'none'} 
+                    stroke="currentColor" 
+                    viewBox="0 0 24 24"
+                  >
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                  </svg>
+                </button>
                 <Link 
                   to={`/jobs/${job.id}`}
                   className="flex-1 text-center px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm"

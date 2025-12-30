@@ -2,6 +2,7 @@
 // Reads configuration from Vite env variables (VITE_*). Create a .env.local in frontend/ with your keys.
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getFirestore } from 'firebase/firestore';
 
 // Expect these to be defined in Vite environment (e.g., frontend/.env.local)
 const firebaseConfig = {
@@ -37,4 +38,5 @@ const app: FirebaseApp = getApps().length ? getApps()[0]! : initializeApp(fireba
 
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+export const db = getFirestore(app);
 export default app;

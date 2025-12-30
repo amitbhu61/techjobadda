@@ -1,14 +1,18 @@
 package com.jobportal.controller;
 
 import com.jobportal.model.JobPosting;
+import com.jobportal.model.User;
 import com.jobportal.service.JobPostingService;
 import com.jobportal.service.AIJobService;
+import com.jobportal.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/admin")
@@ -20,6 +24,9 @@ public class AdminController {
 
     @Autowired
     private AIJobService aiJobService;
+
+    @Autowired
+    private UserRepository userRepository;
 
     @PostMapping("/jobs")
     public ResponseEntity<?> createJob(@RequestBody JobPosting jobPosting) {
@@ -213,6 +220,76 @@ public class AdminController {
             return ResponseEntity.badRequest().body(Map.of(
                 "success", false,
                 "message", "Error in test endpoint: " + e.getMessage()
+            ));
+        }
+    }
+
+    // User Management Endpoints
+    @GetMapping("/users")
+    public ResponseEntity<?> getAllUsers() {
+        try {
+            List<User> users = userRepository.findAll();
+            List<Map<String, Object>> userList = users.stream().map(user -> {
+                Map<String, Object> userMap = new HashMap<>();
+                userMap.put("id", user.getId());
+                userMap.put("username", user.getUsername());
+                userMap.put("email", user.getEmail());
+                userMap.put("roles", user.getRoles().stream()
+                    .map(role -> role.getName())
+                    .collect(Collectors.toList()));
+                return userMap;
+            }).collect(Collectors.toList());
+            
+            return ResponseEntity.ok(userList);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Error fetching users: " + e.getMessage()
+            ));
+        }
+    }
+
+    @GetMapping("/users/stats")
+    public ResponseEntity<?> getUserStats() {
+        try {
+            long totalUsers = userRepository.count();
+            List<User> users = userRepository.findAll();
+            long adminCount = users.stream()
+                .filter(u -> u.getRoles().stream().anyMatch(r -> r.getName().equals("ADMIN")))
+                .count();
+            long regularUsers = totalUsers - adminCount;
+            
+            return ResponseEntity.ok(Map.of(
+                "totalUsers", totalUsers,
+                "adminCount", adminCount,
+                "regularUsers", regularUsers
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Error fetching user stats: " + e.getMessage()
+            ));
+        }
+    }
+
+    @DeleteMapping("/users/{id}")
+    public ResponseEntity<?> deleteUser(@PathVariable Long id) {
+        try {
+            if (!userRepository.existsById(id)) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "User not found"
+                ));
+            }
+            userRepository.deleteById(id);
+            return ResponseEntity.ok(Map.of(
+                "success", true,
+                "message", "User deleted successfully"
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                "success", false,
+                "message", "Error deleting user: " + e.getMessage()
             ));
         }
     }

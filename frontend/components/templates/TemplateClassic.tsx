@@ -130,7 +130,9 @@ const TemplateClassic = forwardRef<HTMLDivElement, TemplateProps>(function Templ
 
   // === Experience Section ===
   const experienceItem: React.CSSProperties = {
-    marginBottom: '14px'
+    marginBottom: '14px',
+    pageBreakInside: 'avoid',
+    breakInside: 'avoid'
   };
 
   const jobTitle: React.CSSProperties = {

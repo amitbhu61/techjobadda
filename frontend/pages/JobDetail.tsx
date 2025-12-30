@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
+import ReferralRequestForm from '../components/ReferralRequestForm';
 
 interface JobPosting {
   id: number;
@@ -13,6 +14,10 @@ interface JobPosting {
   jobType: string;
   postedDate: string;
   recruiterId: number;
+  isReferralJob?: boolean;
+  minExperience?: number;
+  requiredSkills?: string[];
+  referrerId?: number;
 }
 
 export default function JobDetail() {
@@ -23,12 +28,18 @@ export default function JobDetail() {
   const [error, setError] = useState<string | null>(null);
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [relatedJobs, setRelatedJobs] = useState<JobPosting[]>([]);
+  const [isSaved, setIsSaved] = useState(false);
+  const [savingJob, setSavingJob] = useState(false);
+  const [showReferralForm, setShowReferralForm] = useState(false);
 
   useEffect(() => {
     const fetchJob = async () => {
       try {
         const response = await API.get(`/jobs/${id}`);
         setJob(response.data);
+        
+        // Check if job is saved
+        checkIfSaved(response.data.id);
         
         // Fetch related jobs from same company
         if (response.data?.company) {
@@ -52,6 +63,53 @@ export default function JobDetail() {
       fetchJob();
     }
   }, [id]);
+
+  const checkIfSaved = async (jobId: number) => {
+    try {
+      const userDataStr = localStorage.getItem('user');
+      if (!userDataStr) return;
+
+      const userData = JSON.parse(userDataStr);
+      const response = await API.get(`/user/profile/${userData.id}`);
+      const saved = response.data.savedJobs.some((s: any) => Number(s.job.id) === jobId);
+      setIsSaved(saved);
+    } catch (err) {
+      console.error('Error checking saved status:', err);
+    }
+  };
+
+  const handleSaveJob = async () => {
+    const userDataStr = localStorage.getItem('user');
+    if (!userDataStr) {
+      navigate('/login');
+      return;
+    }
+
+    if (!job) return;
+
+    setSavingJob(true);
+    try {
+      const userData = JSON.parse(userDataStr);
+      
+      if (isSaved) {
+        // Unsave
+        await API.delete(`/user/profile/save-job/${userData.id}/${job.id}`);
+        setIsSaved(false);
+      } else {
+        // Save
+        await API.post('/user/profile/save-job', {
+          userId: userData.id,
+          jobId: job.id
+        });
+        setIsSaved(true);
+      }
+    } catch (err: any) {
+      console.error('Error saving job:', err);
+      alert(err.response?.data?.error || 'Failed to save job');
+    } finally {
+      setSavingJob(false);
+    }
+  };
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -77,7 +135,11 @@ export default function JobDetail() {
   };
 
   const handleApply = () => {
-    setShowApplyModal(true);
+    if (job?.isReferralJob) {
+      setShowReferralForm(true);
+    } else {
+      setShowApplyModal(true);
+    }
   };
 
   const handleShare = () => {
@@ -166,11 +228,24 @@ export default function JobDetail() {
                   Share
                 </button>
                 
-                <button className="inline-flex items-center px-4 py-2 text-gray-600 hover:text-red-600 font-medium transition-colors">
-                  <svg className="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <button 
+                  onClick={handleSaveJob}
+                  disabled={savingJob}
+                  className={`inline-flex items-center px-4 py-2 font-medium transition-colors ${
+                    isSaved 
+                      ? 'text-red-600 hover:text-red-700' 
+                      : 'text-gray-600 hover:text-red-600'
+                  } ${savingJob ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  <svg 
+                    className="mr-2 h-5 w-5" 
+                    fill={isSaved ? 'currentColor' : 'none'} 
+                    stroke="currentColor" 
+                    viewBox="0 0 24 24"
+                  >
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                   </svg>
-                  Save
+                  {isSaved ? 'Saved' : 'Save'}
                 </button>
               </div>
             </div>
@@ -207,6 +282,14 @@ export default function JobDetail() {
                       </h1>
                       
                       <div className="flex flex-wrap items-center gap-4 mb-6">
+                        {job.isReferralJob && (
+                          <span className="inline-flex items-center px-4 py-2 rounded-full text-sm font-medium bg-purple-100 text-purple-800 border border-purple-200">
+                            <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                            Referral Job
+                          </span>
+                        )}
                         {job.jobType && (
                           <span className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-medium border ${getJobTypeColor(job.jobType)}`}>
                             <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -283,12 +366,23 @@ export default function JobDetail() {
                   <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-gray-200">
                     <button
                       onClick={handleApply}
-                      className="flex-1 sm:flex-none bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold py-4 px-8 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center"
+                      className={`flex-1 sm:flex-none ${job?.isReferralJob ? 'bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800' : 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800'} text-white font-bold py-4 px-8 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 flex items-center justify-center`}
                     >
-                      <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                      </svg>
-                      Apply Now
+                      {job?.isReferralJob ? (
+                        <>
+                          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                          </svg>
+                          Request Referral
+                        </>
+                      ) : (
+                        <>
+                          <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                          </svg>
+                          Apply Now
+                        </>
+                      )}
                     </button>
                     <button className="flex-1 sm:flex-none border-2 border-blue-600 text-blue-600 hover:bg-blue-50 font-bold py-4 px-8 rounded-xl transition-all duration-200 flex items-center justify-center">
                       <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -518,9 +612,9 @@ export default function JobDetail() {
                   
                   <button
                     onClick={handleApply}
-                    className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-bold py-4 px-6 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 mb-4"
+                    className={`w-full ${job?.isReferralJob ? 'bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800' : 'bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800'} text-white font-bold py-4 px-6 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 mb-4`}
                   >
-                    Apply Now
+                    {job?.isReferralJob ? 'Request Referral' : 'Apply Now'}
                   </button>
                   
                   <div className="text-sm text-gray-500 text-center">
@@ -659,6 +753,18 @@ export default function JobDetail() {
               </div>
             </div>
           </div>
+        )}
+
+        {/* Referral Request Form Modal */}
+        {showReferralForm && job && (
+          <ReferralRequestForm 
+            job={job as any} 
+            onClose={() => setShowReferralForm(false)}
+            onSuccess={() => {
+              setShowReferralForm(false);
+              // Show success message or redirect
+            }}
+          />
         )}
       </div>
     </>

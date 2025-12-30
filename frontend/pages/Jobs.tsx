@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 
 interface JobPosting {
@@ -25,9 +25,12 @@ interface Filters {
 }
 
 export default function Jobs() {
+  const navigate = useNavigate();
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [savedJobs, setSavedJobs] = useState<Set<number>>(new Set());
+  const [savingJobId, setSavingJobId] = useState<number | null>(null);
   const [filters, setFilters] = useState<Filters>({
     search: '',
     location: '',
@@ -43,6 +46,7 @@ export default function Jobs() {
 
   useEffect(() => {
     fetchJobs();
+    fetchSavedJobs();
   }, [filters, currentPage]);
 
   const fetchJobs = async () => {
@@ -86,6 +90,55 @@ export default function Jobs() {
       sortBy: 'newest'
     });
     setCurrentPage(1);
+  };
+
+  const fetchSavedJobs = async () => {
+    try {
+      const userDataStr = localStorage.getItem('user');
+      if (!userDataStr) return;
+
+      const userData = JSON.parse(userDataStr);
+      const response = await API.get(`/user/profile/${userData.id}`);
+      const saved = new Set<number>(response.data.savedJobs.map((s: any) => Number(s.job.id)));
+      setSavedJobs(saved);
+    } catch (err) {
+      console.error('Error fetching saved jobs:', err);
+    }
+  };
+
+  const handleSaveJob = async (jobId: number) => {
+    const userDataStr = localStorage.getItem('user');
+    if (!userDataStr) {
+      navigate('/login');
+      return;
+    }
+
+    setSavingJobId(jobId);
+    try {
+      const userData = JSON.parse(userDataStr);
+      
+      if (savedJobs.has(jobId)) {
+        // Unsave
+        await API.delete(`/user/profile/save-job/${userData.id}/${jobId}`);
+        setSavedJobs(prev => {
+          const newSet = new Set(prev);
+          newSet.delete(jobId);
+          return newSet;
+        });
+      } else {
+        // Save
+        await API.post('/user/profile/save-job', {
+          userId: userData.id,
+          jobId: jobId
+        });
+        setSavedJobs(prev => new Set([...prev, jobId]));
+      }
+    } catch (err: any) {
+      console.error('Error saving job:', err);
+      alert(err.response?.data?.error || 'Failed to save job');
+    } finally {
+      setSavingJobId(null);
+    }
   };
 
   const formatDate = (dateString: string) => {
@@ -393,12 +446,33 @@ export default function Jobs() {
 
                     {/* Job Footer */}
                     <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 pt-4 border-t border-gray-100">
-                      <span className="text-sm text-gray-500 flex items-center">
-                        <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        {formatDate(job.postedDate)}
-                      </span>
+                      <div className="flex items-center gap-3">
+                        <span className="text-sm text-gray-500 flex items-center">
+                          <svg className="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          {formatDate(job.postedDate)}
+                        </span>
+                        <button
+                          onClick={() => handleSaveJob(job.id)}
+                          disabled={savingJobId === job.id}
+                          className={`inline-flex items-center px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200 ${
+                            savedJobs.has(job.id)
+                              ? 'bg-red-50 text-red-600 hover:bg-red-100'
+                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                          } ${savingJobId === job.id ? 'opacity-50 cursor-not-allowed' : ''}`}
+                          title={savedJobs.has(job.id) ? 'Unsave job' : 'Save job'}
+                        >
+                          <svg 
+                            className="w-4 h-4" 
+                            fill={savedJobs.has(job.id) ? 'currentColor' : 'none'} 
+                            stroke="currentColor" 
+                            viewBox="0 0 24 24"
+                          >
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                          </svg>
+                        </button>
+                      </div>
                       <Link 
                         to={`/jobs/${job.id}`}
                         className="inline-flex items-center justify-center px-6 py-2.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-all duration-200 shadow-md hover:shadow-lg transform group-hover:scale-105"

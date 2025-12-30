@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
+import { collection, query, onSnapshot, orderBy } from 'firebase/firestore';
+import { db } from '../src/config/firebase';
 import API, { aiJobAPI } from '../services/api';
 
 export default function AdminDashboard() {
@@ -8,6 +10,11 @@ export default function AdminDashboard() {
     totalJobs: 0,
     companiesHiring: 0,
     applicationsToday: 0
+  });
+  const [chatStats, setChatStats] = useState({
+    totalChats: 0,
+    activeChats: 0,
+    unreadMessages: 0
   });
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -38,6 +45,33 @@ export default function AdminDashboard() {
       fetchAdminData();
     }
   }, [navigate]);
+
+  // Listen for chat sessions in real-time
+  useEffect(() => {
+    const sessionsRef = collection(db, 'chatSessions');
+    const q = query(sessionsRef, orderBy('createdAt', 'desc'));
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      let total = 0;
+      let active = 0;
+      snapshot.forEach((doc) => {
+        const data = doc.data();
+        total++;
+        if (data.status === 'active') {
+          active++;
+        }
+      });
+      setChatStats({
+        totalChats: total,
+        activeChats: active,
+        unreadMessages: active // Simplified - in production, track actual unread count
+      });
+    }, (error) => {
+      console.log('Chat stats not available:', error.message);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   const checkAdminAccess = () => {
     const userData = localStorage.getItem('user');
@@ -300,8 +334,55 @@ export default function AdminDashboard() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Chat Notification Banner */}
+        {chatStats.activeChats > 0 && (
+          <Link 
+            to="/admin/chat"
+            className="block mb-6 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl p-4 text-white hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg"
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 bg-white/20 rounded-full flex items-center justify-center animate-pulse">
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3 className="font-semibold text-lg">💬 {chatStats.activeChats} Active Chat{chatStats.activeChats > 1 ? 's' : ''}</h3>
+                  <p className="text-white/80 text-sm">Users are waiting for your response</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="bg-white text-blue-600 px-4 py-2 rounded-lg font-medium">
+                  Open Chat Dashboard →
+                </span>
+              </div>
+            </div>
+          </Link>
+        )}
+
         {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+          {/* Chat Stats Card */}
+          <Link to="/admin/chat" className="bg-white p-6 rounded-xl shadow-sm border hover:shadow-md transition-shadow group">
+            <div className="flex items-center">
+              <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center group-hover:bg-indigo-200 transition-colors">
+                <svg className="w-6 h-6 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                </svg>
+              </div>
+              <div className="ml-4">
+                <p className="text-sm font-medium text-gray-600">Active Chats</p>
+                <div className="flex items-center gap-2">
+                  <p className="text-2xl font-bold text-gray-900">{chatStats.activeChats}</p>
+                  {chatStats.activeChats > 0 && (
+                    <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </Link>
+
           <div className="bg-white p-6 rounded-xl shadow-sm border">
             <div className="flex items-center">
               <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">

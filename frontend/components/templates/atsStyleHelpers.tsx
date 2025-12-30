@@ -4,6 +4,24 @@ import React from 'react';
 export const baseFontStack =
   'Arial, Helvetica, "Trebuchet MS", "Lucida Grande", sans-serif';
 
+// ✅ PAGE BREAK CONTROL - Prevents content from being cut across pages
+export const pageBreakAvoidStyle: React.CSSProperties = {
+  pageBreakInside: 'avoid',
+  breakInside: 'avoid',
+};
+
+export const sectionBreakStyle: React.CSSProperties = {
+  pageBreakInside: 'avoid',
+  breakInside: 'avoid',
+  pageBreakBefore: 'auto',
+  breakBefore: 'auto',
+};
+
+export const itemBreakStyle: React.CSSProperties = {
+  pageBreakInside: 'avoid',
+  breakInside: 'avoid',
+};
+
 // ✅ PAGE LAYOUT
 export const pageStyle: React.CSSProperties = {
   width: '8.0in',         // Slightly reduced from 8.5in for safe printable width
@@ -128,6 +146,7 @@ export const sectionTitleStyle: React.CSSProperties = {
 export const experienceItemStyle: React.CSSProperties = {
   marginBottom: '18px',
   pageBreakInside: 'avoid',
+  breakInside: 'avoid',
   pageBreakBefore: 'auto',
   pageBreakAfter: 'auto',
 };
@@ -163,6 +182,7 @@ export const dateLocationStyle: React.CSSProperties = {
 export const educationItemStyle: React.CSSProperties = {
   marginBottom: '16px',
   pageBreakInside: 'avoid',
+  breakInside: 'avoid',
   pageBreakBefore: 'auto',
   pageBreakAfter: 'auto',
 };

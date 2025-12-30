@@ -159,7 +159,7 @@ const TemplateExecutive = forwardRef<HTMLDivElement, TemplateProps>(function Tem
           ].filter(Boolean).join(' – ');
           const bl = bullets(exp.description);
           return (
-            <div key={exp.id} style={{ marginBottom: '10px', paddingBottom: '4px', borderBottom: '1px solid #E0E0E0' }}>
+            <div key={exp.id} style={{ marginBottom: '10px', paddingBottom: '4px', borderBottom: '1px solid #E0E0E0', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', columnGap: '14px', alignItems: 'baseline' }}>
                 <div style={{ fontWeight: 700 }}>{exp.position}</div>
                 <div style={{ fontSize: '9pt', whiteSpace: 'nowrap' }}>{range}</div>
@@ -177,7 +177,7 @@ const TemplateExecutive = forwardRef<HTMLDivElement, TemplateProps>(function Tem
         {(resumeData.education || []).map(ed => {
           const rg = [formatDate(ed.startDate), formatDate(ed.endDate)].filter(Boolean).join(' – ');
           return (
-            <div key={ed.id} style={{ marginBottom: '7px' }}>
+            <div key={ed.id} style={{ marginBottom: '7px', pageBreakInside: 'avoid', breakInside: 'avoid' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', columnGap: '14px' }}>
                 <div style={{ fontWeight: 700 }}>
                   {ed.degree}
