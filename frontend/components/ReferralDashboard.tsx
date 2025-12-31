@@ -41,11 +41,15 @@ export default function ReferralDashboard() {
 
   const fetchReferralRequests = async () => {
     setLoading(true);
+    setError(null);
     try {
+      console.log('Fetching referral requests...');
       const response = await API.get('/admin/referral/requests');
+      console.log('Referral requests response:', response.data);
       setRequests(response.data || []);
-    } catch (err) {
-      setError('Failed to load referral requests');
+    } catch (err: any) {
+      const errorMsg = err.response?.data?.message || err.message || 'Failed to load referral requests';
+      setError(errorMsg);
       console.error('Error fetching referral requests:', err);
     } finally {
       setLoading(false);
@@ -118,29 +122,45 @@ export default function ReferralDashboard() {
   return (
     <div className="bg-white rounded-lg shadow p-6">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-xl font-semibold text-gray-900">Referral Requests</h2>
-        <div className="flex items-center gap-2">
-          <label className="text-sm text-gray-600">Filter:</label>
-          <select
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500"
+        <h2 className="text-xl font-semibold text-gray-900">Referral Requests Management</h2>
+        <div className="flex items-center gap-4">
+          <button
+            onClick={fetchReferralRequests}
+            className="px-3 py-1.5 text-sm bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 flex items-center gap-1"
           >
-            <option value="all">All ({requests.length})</option>
-            <option value="ELIGIBLE">Eligible ({requests.filter(r => r.status === 'ELIGIBLE').length})</option>
-            <option value="INELIGIBLE">Ineligible ({requests.filter(r => r.status === 'INELIGIBLE').length})</option>
-            <option value="APPROVED">Approved ({requests.filter(r => r.status === 'APPROVED').length})</option>
-            <option value="REJECTED">Rejected ({requests.filter(r => r.status === 'REJECTED').length})</option>
-          </select>
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Refresh
+          </button>
+          <div className="flex items-center gap-2">
+            <label className="text-sm text-gray-600">Filter:</label>
+            <select
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500"
+            >
+              <option value="all">All ({requests.length})</option>
+              <option value="PENDING">Pending ({requests.filter(r => r.status === 'PENDING').length})</option>
+              <option value="ELIGIBLE">Eligible ({requests.filter(r => r.status === 'ELIGIBLE').length})</option>
+              <option value="INELIGIBLE">Ineligible ({requests.filter(r => r.status === 'INELIGIBLE').length})</option>
+              <option value="APPROVED">Approved ({requests.filter(r => r.status === 'APPROVED').length})</option>
+              <option value="REJECTED">Rejected ({requests.filter(r => r.status === 'REJECTED').length})</option>
+            </select>
+          </div>
         </div>
       </div>
 
       {filteredRequests.length === 0 ? (
         <div className="text-center py-12 text-gray-500">
-          <svg className="w-12 h-12 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          <svg className="w-16 h-16 mx-auto mb-4 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
-          <p>No referral requests found</p>
+          <p className="text-lg font-medium text-gray-700 mb-2">No referral requests found</p>
+          <p className="text-sm text-gray-500 mb-4">When candidates apply for referral jobs, their requests will appear here.</p>
+          <p className="text-xs text-gray-400">
+            Make sure you have referral jobs posted and candidates have submitted applications.
+          </p>
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -205,7 +225,7 @@ export default function ReferralDashboard() {
                     {formatDate(request.createdAt)}
                   </td>
                   <td className="py-4 px-4">
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       {request.candidate.resumeUrl && (
                         <a
                           href={request.candidate.resumeUrl}
@@ -213,9 +233,11 @@ export default function ReferralDashboard() {
                           rel="noopener noreferrer"
                           className="px-2 py-1 text-xs bg-gray-100 text-gray-700 rounded hover:bg-gray-200"
                         >
-                          Resume
+                          📄 Resume
                         </a>
                       )}
+                      
+                      {/* Show Approve/Reject for pending/eligible requests */}
                       {(request.status === 'ELIGIBLE' || request.status === 'PENDING') && (
                         <>
                           <button
@@ -223,17 +245,53 @@ export default function ReferralDashboard() {
                             disabled={updating === request.id}
                             className="px-2 py-1 text-xs bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50"
                           >
-                            {updating === request.id ? '...' : 'Approve'}
+                            {updating === request.id ? '...' : '✓ Approve'}
                           </button>
                           <button
                             onClick={() => updateStatus(request.id, 'REJECTED')}
                             disabled={updating === request.id}
                             className="px-2 py-1 text-xs bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
                           >
-                            {updating === request.id ? '...' : 'Reject'}
+                            {updating === request.id ? '...' : '✗ Reject'}
                           </button>
                         </>
                       )}
+                      
+                      {/* Show Undo option for approved/rejected */}
+                      {(request.status === 'APPROVED' || request.status === 'REJECTED') && (
+                        <button
+                          onClick={() => updateStatus(request.id, 'ELIGIBLE')}
+                          disabled={updating === request.id}
+                          className="px-2 py-1 text-xs bg-yellow-500 text-white rounded hover:bg-yellow-600 disabled:opacity-50"
+                        >
+                          {updating === request.id ? '...' : '↩ Undo'}
+                        </button>
+                      )}
+                      
+                      {/* Show Re-evaluate for ineligible */}
+                      {request.status === 'INELIGIBLE' && (
+                        <button
+                          onClick={() => updateStatus(request.id, 'ELIGIBLE')}
+                          disabled={updating === request.id}
+                          className="px-2 py-1 text-xs bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50"
+                        >
+                          {updating === request.id ? '...' : '↻ Mark Eligible'}
+                        </button>
+                      )}
+                      
+                      {/* Status dropdown for quick change */}
+                      <select
+                        value={request.status}
+                        onChange={(e) => updateStatus(request.id, e.target.value)}
+                        disabled={updating === request.id}
+                        className="px-2 py-1 text-xs border border-gray-300 rounded bg-white disabled:opacity-50"
+                      >
+                        <option value="PENDING">Pending</option>
+                        <option value="ELIGIBLE">Eligible</option>
+                        <option value="INELIGIBLE">Ineligible</option>
+                        <option value="APPROVED">Approved</option>
+                        <option value="REJECTED">Rejected</option>
+                      </select>
                     </div>
                   </td>
                 </tr>

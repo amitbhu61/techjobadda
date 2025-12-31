@@ -195,7 +195,7 @@ public class WebScrapingService {
         StringBuilder content = new StringBuilder();
         
         // Remove script, style, and other non-content elements
-        doc.select("script, style, nav, footer, header, .ads, .advertisement").remove();
+        doc.select("script, style, nav, footer, header, .ads, .advertisement, .sidebar, .comments, .related-jobs, .similar-jobs").remove();
         
         // Try to find job description sections
         String[] contentSelectors = {
@@ -222,7 +222,14 @@ public class WebScrapingService {
             }
         }
         
-        return content.toString().trim();
+        // Limit content to 8000 characters to avoid huge prompts to AI
+        String result = content.toString().trim();
+        if (result.length() > 8000) {
+            logger.info("Content truncated from {} to 8000 characters", result.length());
+            result = result.substring(0, 8000);
+        }
+        
+        return result;
     }
 
     private String extractSalary(Document doc) {

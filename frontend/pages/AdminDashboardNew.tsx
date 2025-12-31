@@ -38,7 +38,7 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   
   // Active Tab
-  const [activeTab, setActiveTab] = useState<'overview' | 'jobs' | 'users' | 'chat'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'jobs' | 'users' | 'chat' | 'referrals'>('overview');
   
   // Stats
   const [stats, setStats] = useState({
@@ -89,6 +89,16 @@ export default function AdminDashboard() {
   // Sidebar collapsed
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
+  // Referrals
+  const [referralRequests, setReferralRequests] = useState<any[]>([]);
+  const [referralStats, setReferralStats] = useState({ 
+    total: 0, 
+    pending: 0, 
+    eligible: 0, 
+    approved: 0, 
+    rejected: 0 
+  });
+
   // Auth Check
   useEffect(() => {
     const userData = localStorage.getItem('user');
@@ -120,15 +130,27 @@ export default function AdminDashboard() {
   const fetchAllData = async () => {
     setLoading(true);
     try {
-      const [statsRes, jobsRes, userStatsRes] = await Promise.all([
+      const [statsRes, jobsRes, userStatsRes, referralRes] = await Promise.all([
         API.get('/admin/stats'),
         API.get('/admin/jobs'),
-        API.get('/admin/users/stats').catch(() => ({ data: { totalUsers: 0, adminCount: 0, regularUsers: 0 } }))
+        API.get('/admin/users/stats').catch(() => ({ data: { totalUsers: 0, adminCount: 0, regularUsers: 0 } })),
+        API.get('/admin/referral/requests').catch(() => ({ data: [] }))
       ]);
       
       setStats(statsRes.data);
       setJobs(jobsRes.data);
       setUserStats(userStatsRes.data);
+      
+      // Process referral data
+      const referrals = Array.isArray(referralRes.data) ? referralRes.data : [];
+      setReferralRequests(referrals);
+      setReferralStats({
+        total: referrals.length,
+        pending: referrals.filter((r: any) => r.status === 'PENDING').length,
+        eligible: referrals.filter((r: any) => r.status === 'ELIGIBLE').length,
+        approved: referrals.filter((r: any) => r.status === 'APPROVED').length,
+        rejected: referrals.filter((r: any) => r.status === 'REJECTED').length
+      });
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
@@ -273,6 +295,17 @@ export default function AdminDashboard() {
     }
   };
 
+  // Update Referral Status
+  const updateReferralStatus = async (requestId: number, newStatus: string) => {
+    try {
+      await API.put(`/admin/referral/requests/${requestId}/status`, { status: newStatus });
+      fetchAllData();
+    } catch (error) {
+      console.error('Error updating referral status:', error);
+      alert('Failed to update status');
+    }
+  };
+
   // AI Job Handlers
   const handleAIPreview = async () => {
     if (!aiJobUrl.trim()) return;
@@ -403,6 +436,7 @@ export default function AdminDashboard() {
           {[
             { id: 'overview', label: 'Overview', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
             { id: 'jobs', label: 'Jobs', icon: 'M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
+            { id: 'referrals', label: 'Referrals', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z', badge: referralStats.pending + referralStats.eligible },
             { id: 'users', label: 'Users', icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
             { id: 'chat', label: 'Chat Support', icon: 'M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z', badge: activeChats }
           ].map((item) => (
@@ -722,6 +756,142 @@ export default function AdminDashboard() {
                       </tbody>
                     </table>
                     {users.length === 0 && <p className="text-gray-500 text-center py-8">No users found</p>}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Referrals Tab */}
+          {activeTab === 'referrals' && (
+            <div className="space-y-6">
+              {/* Referral Stats */}
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <p className="text-gray-400 text-sm">Pending</p>
+                  <p className="text-3xl font-bold text-yellow-400 mt-1">{referralStats.pending}</p>
+                </div>
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <p className="text-gray-400 text-sm">Eligible</p>
+                  <p className="text-3xl font-bold text-blue-400 mt-1">{referralStats.eligible}</p>
+                </div>
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <p className="text-gray-400 text-sm">Approved</p>
+                  <p className="text-3xl font-bold text-green-400 mt-1">{referralStats.approved}</p>
+                </div>
+                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
+                  <p className="text-gray-400 text-sm">Rejected</p>
+                  <p className="text-3xl font-bold text-red-400 mt-1">{referralStats.rejected}</p>
+                </div>
+              </div>
+
+              {/* Referrals Table */}
+              <div className="bg-gray-800 rounded-xl border border-gray-700">
+                <div className="p-4 border-b border-gray-700 flex justify-between items-center">
+                  <h3 className="text-white font-semibold">👥 Referral Requests ({referralRequests.length})</h3>
+                  <button onClick={fetchAllData} className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm">
+                    🔄 Refresh
+                  </button>
+                </div>
+                
+                {referralRequests.length === 0 ? (
+                  <div className="p-12 text-center">
+                    <p className="text-gray-400 mb-2">No referral requests yet</p>
+                    <p className="text-gray-500 text-sm">When candidates apply for referral jobs, they'll appear here.</p>
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full">
+                      <thead className="bg-gray-700/50">
+                        <tr>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Candidate</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Job</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Experience</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Status</th>
+                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-700">
+                        {referralRequests.map((request: any) => (
+                          <tr key={request.id} className="hover:bg-gray-700/30">
+                            <td className="px-6 py-4">
+                              <div>
+                                <p className="text-white font-medium">{request.candidate?.name}</p>
+                                <p className="text-gray-400 text-sm">{request.candidate?.email}</p>
+                                {request.candidate?.phone && (
+                                  <p className="text-gray-500 text-xs">{request.candidate?.phone}</p>
+                                )}
+                              </div>
+                            </td>
+                            <td className="px-6 py-4">
+                              <p className="text-white font-medium">{request.job?.title}</p>
+                              <p className="text-gray-400 text-sm">{request.job?.company}</p>
+                            </td>
+                            <td className="px-6 py-4">
+                              <p className="text-gray-300">{request.candidate?.experienceYears || 0} years</p>
+                              {request.candidate?.skills && (
+                                <div className="flex flex-wrap gap-1 mt-1">
+                                  {request.candidate.skills.slice(0, 3).map((skill: string, idx: number) => (
+                                    <span key={idx} className="px-2 py-0.5 bg-blue-500/20 text-blue-400 rounded text-xs">
+                                      {skill}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                            </td>
+                            <td className="px-6 py-4">
+                              <select
+                                value={request.status}
+                                onChange={(e) => updateReferralStatus(request.id, e.target.value)}
+                                className={`px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-700 border border-gray-600 cursor-pointer ${
+                                  request.status === 'APPROVED' ? 'text-green-400' :
+                                  request.status === 'REJECTED' ? 'text-red-400' :
+                                  request.status === 'ELIGIBLE' ? 'text-blue-400' :
+                                  request.status === 'INELIGIBLE' ? 'text-gray-400' :
+                                  'text-yellow-400'
+                                }`}
+                              >
+                                <option value="PENDING">Pending</option>
+                                <option value="ELIGIBLE">Eligible</option>
+                                <option value="INELIGIBLE">Ineligible</option>
+                                <option value="APPROVED">Approved</option>
+                                <option value="REJECTED">Rejected</option>
+                              </select>
+                            </td>
+                            <td className="px-6 py-4">
+                              <div className="flex gap-2">
+                                {(request.status === 'PENDING' || request.status === 'ELIGIBLE') && (
+                                  <>
+                                    <button
+                                      onClick={() => updateReferralStatus(request.id, 'APPROVED')}
+                                      className="px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm"
+                                    >
+                                      ✓ Approve
+                                    </button>
+                                    <button
+                                      onClick={() => updateReferralStatus(request.id, 'REJECTED')}
+                                      className="px-3 py-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
+                                    >
+                                      ✕ Reject
+                                    </button>
+                                  </>
+                                )}
+                                {request.candidate?.resumeUrl && (
+                                  <a
+                                    href={request.candidate.resumeUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
+                                  >
+                                    📄 Resume
+                                  </a>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </div>
