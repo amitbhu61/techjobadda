@@ -88,6 +88,7 @@ export default function AdminDashboard() {
   
   // Sidebar collapsed
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   // Referrals
   const [referralRequests, setReferralRequests] = useState<any[]>([]);
@@ -419,15 +420,45 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-gray-900 flex">
+      {/* Mobile Sidebar Overlay */}
+      {mobileSidebarOpen && (
+        <div 
+          className="fixed inset-0 bg-black/50 z-40 lg:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
+      )}
+
       {/* Sidebar */}
-      <aside className={`${sidebarCollapsed ? 'w-20' : 'w-64'} bg-gray-800 border-r border-gray-700 transition-all duration-300 flex flex-col`}>
+      <aside className={`
+        ${sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'} 
+        ${mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+        lg:translate-x-0
+        fixed lg:relative
+        inset-y-0 left-0
+        w-64 lg:w-auto
+        bg-gray-800 border-r border-gray-700 
+        transition-all duration-300 
+        flex flex-col
+        z-50
+      `}>
         {/* Logo */}
         <div className="p-4 border-b border-gray-700">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-lg">T</span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
+                <span className="text-white font-bold text-lg">T</span>
+              </div>
+              {!sidebarCollapsed && <span className="text-white font-semibold">Tech Job Adda</span>}
             </div>
-            {!sidebarCollapsed && <span className="text-white font-semibold">Tech Job Adda</span>}
+            {/* Mobile close button */}
+            <button 
+              onClick={() => setMobileSidebarOpen(false)}
+              className="lg:hidden p-2 text-gray-400 hover:text-white"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
           </div>
         </div>
 
@@ -442,7 +473,7 @@ export default function AdminDashboard() {
           ].map((item) => (
             <button
               key={item.id}
-              onClick={() => setActiveTab(item.id as any)}
+              onClick={() => { setActiveTab(item.id as any); setMobileSidebarOpen(false); }}
               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all ${
                 activeTab === item.id 
                   ? 'bg-blue-600 text-white' 
@@ -467,8 +498,8 @@ export default function AdminDashboard() {
           ))}
         </nav>
 
-        {/* Collapse Button */}
-        <div className="p-4 border-t border-gray-700 space-y-2">
+        {/* Collapse Button - Desktop only */}
+        <div className="hidden lg:block p-4 border-t border-gray-700 space-y-2">
           <button
             onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
             className="w-full flex items-center justify-center gap-2 px-3 py-2 text-gray-400 hover:text-white rounded-lg hover:bg-gray-700"
@@ -492,13 +523,24 @@ export default function AdminDashboard() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-hidden">
+      <main className="flex-1 overflow-hidden lg:ml-0">
         {/* Header */}
-        <header className="bg-gray-800 border-b border-gray-700 px-6 py-4">
+        <header className="bg-gray-800 border-b border-gray-700 px-4 lg:px-6 py-4">
           <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-2xl font-bold text-white capitalize">{activeTab}</h1>
-              <p className="text-gray-400 text-sm">Welcome back, {currentUser?.username || 'Admin'}</p>
+            <div className="flex items-center gap-4">
+              {/* Mobile hamburger */}
+              <button
+                onClick={() => setMobileSidebarOpen(true)}
+                className="lg:hidden p-2 text-gray-400 hover:text-white rounded-lg hover:bg-gray-700"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+              </button>
+              <div>
+                <h1 className="text-xl lg:text-2xl font-bold text-white capitalize">{activeTab}</h1>
+                <p className="text-gray-400 text-sm hidden sm:block">Welcome back, {currentUser?.username || 'Admin'}</p>
+              </div>
             </div>
             <div className="flex items-center gap-4">
               {activeTab === 'jobs' && (
@@ -531,12 +573,12 @@ export default function AdminDashboard() {
         </header>
 
         {/* Content Area */}
-        <div className="p-6 h-[calc(100vh-80px)] overflow-y-auto">
+        <div className="p-4 lg:p-6 h-[calc(100vh-80px)] overflow-y-auto">
           {/* Overview Tab */}
           {activeTab === 'overview' && (
             <div className="space-y-6">
               {/* Stats Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                 <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
                   <div className="flex items-center justify-between">
                     <div>
@@ -766,28 +808,28 @@ export default function AdminDashboard() {
           {activeTab === 'referrals' && (
             <div className="space-y-6">
               {/* Referral Stats */}
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-                  <p className="text-gray-400 text-sm">Pending</p>
-                  <p className="text-3xl font-bold text-yellow-400 mt-1">{referralStats.pending}</p>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+                <div className="bg-gray-800 rounded-xl p-4 lg:p-6 border border-gray-700">
+                  <p className="text-gray-400 text-xs lg:text-sm">Pending</p>
+                  <p className="text-2xl lg:text-3xl font-bold text-yellow-400 mt-1">{referralStats.pending}</p>
                 </div>
-                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-                  <p className="text-gray-400 text-sm">Eligible</p>
-                  <p className="text-3xl font-bold text-blue-400 mt-1">{referralStats.eligible}</p>
+                <div className="bg-gray-800 rounded-xl p-4 lg:p-6 border border-gray-700">
+                  <p className="text-gray-400 text-xs lg:text-sm">Eligible</p>
+                  <p className="text-2xl lg:text-3xl font-bold text-blue-400 mt-1">{referralStats.eligible}</p>
                 </div>
-                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-                  <p className="text-gray-400 text-sm">Approved</p>
-                  <p className="text-3xl font-bold text-green-400 mt-1">{referralStats.approved}</p>
+                <div className="bg-gray-800 rounded-xl p-4 lg:p-6 border border-gray-700">
+                  <p className="text-gray-400 text-xs lg:text-sm">Approved</p>
+                  <p className="text-2xl lg:text-3xl font-bold text-green-400 mt-1">{referralStats.approved}</p>
                 </div>
-                <div className="bg-gray-800 rounded-xl p-6 border border-gray-700">
-                  <p className="text-gray-400 text-sm">Rejected</p>
-                  <p className="text-3xl font-bold text-red-400 mt-1">{referralStats.rejected}</p>
+                <div className="bg-gray-800 rounded-xl p-4 lg:p-6 border border-gray-700">
+                  <p className="text-gray-400 text-xs lg:text-sm">Rejected</p>
+                  <p className="text-2xl lg:text-3xl font-bold text-red-400 mt-1">{referralStats.rejected}</p>
                 </div>
               </div>
 
-              {/* Referrals Table */}
+              {/* Referrals Table - Mobile Card View / Desktop Table */}
               <div className="bg-gray-800 rounded-xl border border-gray-700">
-                <div className="p-4 border-b border-gray-700 flex justify-between items-center">
+                <div className="p-4 border-b border-gray-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
                   <h3 className="text-white font-semibold">👥 Referral Requests ({referralRequests.length})</h3>
                   <button onClick={fetchAllData} className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm">
                     🔄 Refresh
@@ -795,104 +837,158 @@ export default function AdminDashboard() {
                 </div>
                 
                 {referralRequests.length === 0 ? (
-                  <div className="p-12 text-center">
+                  <div className="p-8 lg:p-12 text-center">
                     <p className="text-gray-400 mb-2">No referral requests yet</p>
                     <p className="text-gray-500 text-sm">When candidates apply for referral jobs, they'll appear here.</p>
                   </div>
                 ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full">
-                      <thead className="bg-gray-700/50">
-                        <tr>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Candidate</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Job</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Experience</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Status</th>
-                          <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-gray-700">
-                        {referralRequests.map((request: any) => (
-                          <tr key={request.id} className="hover:bg-gray-700/30">
-                            <td className="px-6 py-4">
-                              <div>
-                                <p className="text-white font-medium">{request.candidate?.name}</p>
-                                <p className="text-gray-400 text-sm">{request.candidate?.email}</p>
-                                {request.candidate?.phone && (
-                                  <p className="text-gray-500 text-xs">{request.candidate?.phone}</p>
-                                )}
-                              </div>
-                            </td>
-                            <td className="px-6 py-4">
-                              <p className="text-white font-medium">{request.job?.title}</p>
-                              <p className="text-gray-400 text-sm">{request.job?.company}</p>
-                            </td>
-                            <td className="px-6 py-4">
-                              <p className="text-gray-300">{request.candidate?.experienceYears || 0} years</p>
-                              {request.candidate?.skills && (
-                                <div className="flex flex-wrap gap-1 mt-1">
-                                  {request.candidate.skills.slice(0, 3).map((skill: string, idx: number) => (
-                                    <span key={idx} className="px-2 py-0.5 bg-blue-500/20 text-blue-400 rounded text-xs">
-                                      {skill}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-                            </td>
-                            <td className="px-6 py-4">
-                              <select
-                                value={request.status}
-                                onChange={(e) => updateReferralStatus(request.id, e.target.value)}
-                                className={`px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-700 border border-gray-600 cursor-pointer ${
-                                  request.status === 'APPROVED' ? 'text-green-400' :
-                                  request.status === 'REJECTED' ? 'text-red-400' :
-                                  request.status === 'ELIGIBLE' ? 'text-blue-400' :
-                                  request.status === 'INELIGIBLE' ? 'text-gray-400' :
-                                  'text-yellow-400'
-                                }`}
+                  <>
+                    {/* Mobile Card View */}
+                    <div className="lg:hidden divide-y divide-gray-700">
+                      {referralRequests.map((request: any) => (
+                        <div key={request.id} className="p-4 space-y-3">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <p className="text-white font-medium">{request.candidate?.name}</p>
+                              <p className="text-gray-400 text-sm">{request.candidate?.email}</p>
+                            </div>
+                            <select
+                              value={request.status}
+                              onChange={(e) => updateReferralStatus(request.id, e.target.value)}
+                              className={`px-2 py-1 rounded-lg text-xs font-medium bg-gray-700 border border-gray-600 ${
+                                request.status === 'APPROVED' ? 'text-green-400' :
+                                request.status === 'REJECTED' ? 'text-red-400' :
+                                request.status === 'ELIGIBLE' ? 'text-blue-400' :
+                                'text-yellow-400'
+                              }`}
+                            >
+                              <option value="PENDING">Pending</option>
+                              <option value="ELIGIBLE">Eligible</option>
+                              <option value="INELIGIBLE">Ineligible</option>
+                              <option value="APPROVED">Approved</option>
+                              <option value="REJECTED">Rejected</option>
+                            </select>
+                          </div>
+                          <div className="text-sm">
+                            <p className="text-gray-400">Job: <span className="text-white">{request.job?.title}</span></p>
+                            <p className="text-gray-400">Company: <span className="text-white">{request.job?.company}</span></p>
+                            <p className="text-gray-400">Experience: <span className="text-white">{request.candidate?.experienceYears || 0} years</span></p>
+                          </div>
+                          {(request.status === 'PENDING' || request.status === 'ELIGIBLE') && (
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => updateReferralStatus(request.id, 'APPROVED')}
+                                className="flex-1 px-3 py-2 bg-green-600 text-white rounded-lg text-sm"
                               >
-                                <option value="PENDING">Pending</option>
-                                <option value="ELIGIBLE">Eligible</option>
-                                <option value="INELIGIBLE">Ineligible</option>
-                                <option value="APPROVED">Approved</option>
-                                <option value="REJECTED">Rejected</option>
-                              </select>
-                            </td>
-                            <td className="px-6 py-4">
-                              <div className="flex gap-2">
-                                {(request.status === 'PENDING' || request.status === 'ELIGIBLE') && (
-                                  <>
-                                    <button
-                                      onClick={() => updateReferralStatus(request.id, 'APPROVED')}
-                                      className="px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm"
-                                    >
-                                      ✓ Approve
-                                    </button>
-                                    <button
-                                      onClick={() => updateReferralStatus(request.id, 'REJECTED')}
-                                      className="px-3 py-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
-                                    >
-                                      ✕ Reject
-                                    </button>
-                                  </>
-                                )}
-                                {request.candidate?.resumeUrl && (
-                                  <a
-                                    href={request.candidate.resumeUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
-                                  >
-                                    📄 Resume
-                                  </a>
-                                )}
-                              </div>
-                            </td>
+                                ✓ Approve
+                              </button>
+                              <button
+                                onClick={() => updateReferralStatus(request.id, 'REJECTED')}
+                                className="flex-1 px-3 py-2 bg-red-600 text-white rounded-lg text-sm"
+                              >
+                                ✕ Reject
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Desktop Table View */}
+                    <div className="hidden lg:block overflow-x-auto">
+                      <table className="w-full">
+                        <thead className="bg-gray-700/50">
+                          <tr>
+                            <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Candidate</th>
+                            <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Job</th>
+                            <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Experience</th>
+                            <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Status</th>
+                            <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Actions</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody className="divide-y divide-gray-700">
+                          {referralRequests.map((request: any) => (
+                            <tr key={request.id} className="hover:bg-gray-700/30">
+                              <td className="px-6 py-4">
+                                <div>
+                                  <p className="text-white font-medium">{request.candidate?.name}</p>
+                                  <p className="text-gray-400 text-sm">{request.candidate?.email}</p>
+                                  {request.candidate?.phone && (
+                                    <p className="text-gray-500 text-xs">{request.candidate?.phone}</p>
+                                  )}
+                                </div>
+                              </td>
+                              <td className="px-6 py-4">
+                                <p className="text-white font-medium">{request.job?.title}</p>
+                                <p className="text-gray-400 text-sm">{request.job?.company}</p>
+                              </td>
+                              <td className="px-6 py-4">
+                                <p className="text-gray-300">{request.candidate?.experienceYears || 0} years</p>
+                                {request.candidate?.skills && (
+                                  <div className="flex flex-wrap gap-1 mt-1">
+                                    {request.candidate.skills.slice(0, 3).map((skill: string, idx: number) => (
+                                      <span key={idx} className="px-2 py-0.5 bg-blue-500/20 text-blue-400 rounded text-xs">
+                                        {skill}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="px-6 py-4">
+                                <select
+                                  value={request.status}
+                                  onChange={(e) => updateReferralStatus(request.id, e.target.value)}
+                                  className={`px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-700 border border-gray-600 cursor-pointer ${
+                                    request.status === 'APPROVED' ? 'text-green-400' :
+                                    request.status === 'REJECTED' ? 'text-red-400' :
+                                    request.status === 'ELIGIBLE' ? 'text-blue-400' :
+                                    request.status === 'INELIGIBLE' ? 'text-gray-400' :
+                                    'text-yellow-400'
+                                  }`}
+                                >
+                                  <option value="PENDING">Pending</option>
+                                  <option value="ELIGIBLE">Eligible</option>
+                                  <option value="INELIGIBLE">Ineligible</option>
+                                  <option value="APPROVED">Approved</option>
+                                  <option value="REJECTED">Rejected</option>
+                                </select>
+                              </td>
+                              <td className="px-6 py-4">
+                                <div className="flex gap-2">
+                                  {(request.status === 'PENDING' || request.status === 'ELIGIBLE') && (
+                                    <>
+                                      <button
+                                        onClick={() => updateReferralStatus(request.id, 'APPROVED')}
+                                        className="px-3 py-1.5 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm"
+                                      >
+                                        ✓ Approve
+                                      </button>
+                                      <button
+                                        onClick={() => updateReferralStatus(request.id, 'REJECTED')}
+                                        className="px-3 py-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm"
+                                      >
+                                        ✕ Reject
+                                      </button>
+                                    </>
+                                  )}
+                                  {request.candidate?.resumeUrl && (
+                                    <a
+                                      href={request.candidate.resumeUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-3 py-1.5 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm"
+                                    >
+                                      📄 Resume
+                                    </a>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -900,13 +996,13 @@ export default function AdminDashboard() {
 
           {/* Chat Tab */}
           {activeTab === 'chat' && (
-            <div className="h-[calc(100vh-160px)] flex gap-6">
+            <div className="h-[calc(100vh-160px)] flex flex-col lg:flex-row gap-4 lg:gap-6">
               {/* Chat List */}
-              <div className="w-80 bg-gray-800 rounded-xl border border-gray-700 flex flex-col">
+              <div className={`${selectedChat ? 'hidden lg:flex' : 'flex'} w-full lg:w-80 bg-gray-800 rounded-xl border border-gray-700 flex-col`}>
                 <div className="p-4 border-b border-gray-700">
                   <h3 className="text-white font-semibold">Conversations ({chatSessions.length})</h3>
                 </div>
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 overflow-y-auto max-h-[60vh] lg:max-h-none">
                   {chatSessions.map((chat) => (
                     <div
                       key={chat.id}
@@ -942,12 +1038,21 @@ export default function AdminDashboard() {
               </div>
 
               {/* Chat Messages */}
-              <div className="flex-1 bg-gray-800 rounded-xl border border-gray-700 flex flex-col">
+              <div className={`${selectedChat ? 'flex' : 'hidden lg:flex'} flex-1 bg-gray-800 rounded-xl border border-gray-700 flex-col`}>
                 {selectedChat ? (
                   <>
                     {/* Chat Header */}
                     <div className="p-4 border-b border-gray-700 flex items-center justify-between">
                       <div className="flex items-center gap-3">
+                        {/* Mobile back button */}
+                        <button
+                          onClick={() => setSelectedChat(null)}
+                          className="lg:hidden p-2 text-gray-400 hover:text-white rounded-lg"
+                        >
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                          </svg>
+                        </button>
                         <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full flex items-center justify-center text-white font-semibold">
                           {selectedChat.userName.charAt(0).toUpperCase()}
                         </div>
@@ -970,7 +1075,7 @@ export default function AdminDashboard() {
                     <div className="flex-1 overflow-y-auto p-4 space-y-3">
                       {messages.map((msg) => (
                         <div key={msg.id} className={`flex ${msg.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
-                          <div className={`max-w-[70%] px-4 py-2 rounded-2xl ${
+                          <div className={`max-w-[85%] lg:max-w-[70%] px-4 py-2 rounded-2xl ${
                             msg.sender === 'admin'
                               ? 'bg-blue-600 text-white rounded-br-md'
                               : 'bg-gray-700 text-white rounded-bl-md'

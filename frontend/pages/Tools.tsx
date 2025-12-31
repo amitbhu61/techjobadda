@@ -96,26 +96,26 @@ const tools: Tool[] = [
 
 export default function Tools() {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-12 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8 sm:py-12 px-4">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
-        <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+        <div className="text-center mb-8 sm:mb-12">
+          <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-3 sm:mb-4">
             Free PDF Tools
           </h1>
-          <p className="text-xl text-gray-600 max-w-2xl mx-auto">
+          <p className="text-base sm:text-xl text-gray-600 max-w-2xl mx-auto px-2">
             Powerful PDF tools right in your browser. No uploads to servers, 
             your files stay on your device. 100% free, no registration required.
           </p>
         </div>
 
         {/* Security Badge */}
-        <div className="flex justify-center mb-10">
-          <div className="inline-flex items-center gap-3 bg-green-50 border border-green-200 rounded-full px-6 py-3">
-            <svg className="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="flex justify-center mb-8 sm:mb-10">
+          <div className="inline-flex flex-col sm:flex-row items-center gap-2 sm:gap-3 bg-green-50 border border-green-200 rounded-2xl sm:rounded-full px-4 sm:px-6 py-3 text-center sm:text-left">
+            <svg className="w-5 h-5 text-green-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
-            <span className="text-green-800 font-medium">Your files never leave your browser - 100% private & secure</span>
+            <span className="text-green-800 font-medium text-sm sm:text-base">Your files never leave your browser - 100% private & secure</span>
           </div>
         </div>
 

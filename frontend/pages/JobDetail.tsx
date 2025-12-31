@@ -205,47 +205,47 @@ export default function JobDetail() {
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
         {/* Header Section */}
         <div className="bg-white shadow-sm border-b border-gray-200">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-            <div className="flex items-center justify-between">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-0">
               <button
                 onClick={() => navigate(-1)}
-                className="inline-flex items-center text-gray-600 hover:text-gray-900 font-medium transition-colors"
+                className="inline-flex items-center text-gray-600 hover:text-gray-900 font-medium transition-colors text-sm sm:text-base"
               >
-                <svg className="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="mr-1 sm:mr-2 h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
-                Back to Jobs
+                <span className="hidden xs:inline">Back to</span> Jobs
               </button>
               
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 sm:gap-3">
                 <button
                   onClick={handleShare}
-                  className="inline-flex items-center px-4 py-2 text-gray-600 hover:text-gray-900 font-medium transition-colors"
+                  className="inline-flex items-center px-2 sm:px-4 py-2 text-gray-600 hover:text-gray-900 font-medium transition-colors text-sm"
                 >
-                  <svg className="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="h-4 w-4 sm:h-5 sm:w-5 sm:mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.367 2.684 3 3 0 00-5.367-2.684z" />
                   </svg>
-                  Share
+                  <span className="hidden sm:inline">Share</span>
                 </button>
                 
                 <button 
                   onClick={handleSaveJob}
                   disabled={savingJob}
-                  className={`inline-flex items-center px-4 py-2 font-medium transition-colors ${
+                  className={`inline-flex items-center px-2 sm:px-4 py-2 font-medium transition-colors text-sm ${
                     isSaved 
                       ? 'text-red-600 hover:text-red-700' 
                       : 'text-gray-600 hover:text-red-600'
                   } ${savingJob ? 'opacity-50 cursor-not-allowed' : ''}`}
                 >
                   <svg 
-                    className="mr-2 h-5 w-5" 
+                    className="h-4 w-4 sm:h-5 sm:w-5 sm:mr-2" 
                     fill={isSaved ? 'currentColor' : 'none'} 
                     stroke="currentColor" 
                     viewBox="0 0 24 24"
                   >
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                   </svg>
-                  {isSaved ? 'Saved' : 'Save'}
+                  <span className="hidden sm:inline">{isSaved ? 'Saved' : 'Save'}</span>
                 </button>
               </div>
             </div>
@@ -259,25 +259,25 @@ export default function JobDetail() {
               {/* Job Header */}
               <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
                 {/* Company Banner */}
-                <div className="h-32 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 relative">
+                <div className="h-24 sm:h-32 bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 relative">
                   <div className="absolute inset-0 bg-black bg-opacity-20"></div>
-                  <div className="absolute bottom-4 left-8 right-8">
+                  <div className="absolute bottom-3 sm:bottom-4 left-4 sm:left-8 right-4 sm:right-8">
                     <div className="flex items-center text-white">
-                      <div className="w-16 h-16 bg-white bg-opacity-20 rounded-lg flex items-center justify-center backdrop-blur-sm mr-4">
-                        <span className="text-2xl font-bold">{job.company.charAt(0).toUpperCase()}</span>
+                      <div className="w-12 h-12 sm:w-16 sm:h-16 bg-white bg-opacity-20 rounded-lg flex items-center justify-center backdrop-blur-sm mr-3 sm:mr-4 flex-shrink-0">
+                        <span className="text-xl sm:text-2xl font-bold">{job.company.charAt(0).toUpperCase()}</span>
                       </div>
-                      <div>
-                        <h3 className="text-xl font-semibold">{job.company}</h3>
-                        <p className="text-blue-100">Technology Company</p>
+                      <div className="min-w-0">
+                        <h3 className="text-base sm:text-xl font-semibold truncate">{job.company}</h3>
+                        <p className="text-blue-100 text-xs sm:text-base">Technology Company</p>
                       </div>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-8">
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6 mb-8">
+                <div className="p-4 sm:p-8">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 sm:gap-6 mb-6 sm:mb-8">
                     <div className="flex-1 min-w-0">
-                      <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 mb-4 leading-tight">
+                      <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 mb-3 sm:mb-4 leading-tight">
                         {job.title}
                       </h1>
                       

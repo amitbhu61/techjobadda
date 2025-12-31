@@ -144,16 +144,16 @@ export default function ReferralJobs() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8">
+    <div className="max-w-7xl mx-auto px-4 py-6 sm:py-8">
       {/* Header */}
-      <div className="mb-8">
-        <div className="flex items-center gap-3 mb-4">
-          <h1 className="text-3xl font-bold text-gray-900">Referral Jobs</h1>
-          <span className="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm font-medium">
+      <div className="mb-6 sm:mb-8">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-3 sm:mb-4">
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">Referral Jobs</h1>
+          <span className="px-2 sm:px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs sm:text-sm font-medium">
             Exclusive
           </span>
         </div>
-        <p className="text-gray-600">
+        <p className="text-sm sm:text-base text-gray-600">
           These jobs are only available through employee referrals. Request a referral and 
           we'll check your eligibility based on experience and skills.
         </p>
@@ -245,11 +245,11 @@ export default function ReferralJobs() {
               )}
 
               {/* Actions */}
-              <div className="flex gap-2 mt-auto">
+              <div className="flex flex-col sm:flex-row gap-2 mt-auto">
                 <button
                   onClick={() => handleSaveJob(job.id)}
                   disabled={savingJobId === job.id}
-                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                  className={`px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center justify-center sm:justify-start ${
                     savedJobs.has(job.id)
                       ? 'bg-red-50 text-red-600 hover:bg-red-100'
                       : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
@@ -257,13 +257,14 @@ export default function ReferralJobs() {
                   title={savedJobs.has(job.id) ? 'Unsave job' : 'Save job'}
                 >
                   <svg 
-                    className="w-4 h-4" 
+                    className="w-4 h-4 sm:mr-0" 
                     fill={savedJobs.has(job.id) ? 'currentColor' : 'none'} 
                     stroke="currentColor" 
                     viewBox="0 0 24 24"
                   >
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                   </svg>
+                  <span className="sm:hidden ml-2">{savedJobs.has(job.id) ? 'Saved' : 'Save'}</span>
                 </button>
                 <Link 
                   to={`/jobs/${job.id}`}

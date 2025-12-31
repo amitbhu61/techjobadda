@@ -182,44 +182,46 @@ export default function UserProfile() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
+    <div className="min-h-screen bg-gray-50 py-4 sm:py-8">
       <div className="container mx-auto px-4 max-w-6xl">
         {/* Profile Header */}
-        <div className="bg-white rounded-lg shadow-md p-8 mb-6">
-          <div className="flex items-start justify-between">
-            <div className="flex items-center space-x-6">
-              <div className="w-24 h-24 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-3xl font-bold">
+        <div className="bg-white rounded-lg shadow-md p-4 sm:p-8 mb-6">
+          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4 sm:gap-0">
+            <div className="flex flex-col sm:flex-row items-center sm:space-x-6 text-center sm:text-left">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center text-white text-2xl sm:text-3xl font-bold flex-shrink-0">
                 {profileData.user.displayName.charAt(0).toUpperCase()}
               </div>
-              <div>
-                <div className="flex items-center gap-3">
+              <div className="mt-4 sm:mt-0">
+                <div className="flex flex-col sm:flex-row items-center sm:items-center gap-2 sm:gap-3">
                   {isEditingName ? (
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col sm:flex-row items-center gap-2 w-full sm:w-auto">
                       <input
                         type="text"
                         value={newDisplayName}
                         onChange={(e) => setNewDisplayName(e.target.value)}
-                        className="border border-gray-300 rounded px-3 py-1 text-2xl font-bold"
+                        className="border border-gray-300 rounded px-3 py-1 text-xl sm:text-2xl font-bold w-full sm:w-auto text-center sm:text-left"
                       />
-                      <button
-                        onClick={handleUpdateDisplayName}
-                        className="px-4 py-1 bg-green-600 text-white rounded hover:bg-green-700"
-                      >
-                        Save
-                      </button>
-                      <button
-                        onClick={() => {
-                          setIsEditingName(false);
-                          setNewDisplayName(profileData.user.displayName);
-                        }}
-                        className="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-600"
-                      >
-                        Cancel
-                      </button>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={handleUpdateDisplayName}
+                          className="px-4 py-1 bg-green-600 text-white rounded hover:bg-green-700 text-sm"
+                        >
+                          Save
+                        </button>
+                        <button
+                          onClick={() => {
+                            setIsEditingName(false);
+                            setNewDisplayName(profileData.user.displayName);
+                          }}
+                          className="px-4 py-1 bg-gray-500 text-white rounded hover:bg-gray-600 text-sm"
+                        >
+                          Cancel
+                        </button>
+                      </div>
                     </div>
                   ) : (
                     <>
-                      <h1 className="text-3xl font-bold text-gray-800">
+                      <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">
                         {profileData.user.displayName}
                       </h1>
                       <button
@@ -234,8 +236,8 @@ export default function UserProfile() {
                   )}
                 </div>
                 <p className="text-gray-600 mt-1">@{profileData.user.username}</p>
-                <p className="text-gray-600">{profileData.user.email}</p>
-                <div className="flex gap-2 mt-2">
+                <p className="text-gray-600 text-sm sm:text-base break-all">{profileData.user.email}</p>
+                <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-2">
                   {profileData.user.roles.map((role) => (
                     <span
                       key={role.name}
@@ -274,48 +276,48 @@ export default function UserProfile() {
 
         {/* Activity Tabs */}
         <div className="bg-white rounded-lg shadow-md">
-          <div className="border-b border-gray-200">
-            <nav className="flex">
+          <div className="border-b border-gray-200 overflow-x-auto">
+            <nav className="flex min-w-max">
               <button
                 onClick={() => setActiveTab('applications')}
-                className={`px-6 py-4 text-sm font-medium border-b-2 ${
+                className={`px-4 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap ${
                   activeTab === 'applications'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >
-                Job Applications ({profileData.jobApplications.length})
+                Applications ({profileData.jobApplications.length})
               </button>
               <button
                 onClick={() => setActiveTab('saved')}
-                className={`px-6 py-4 text-sm font-medium border-b-2 ${
+                className={`px-4 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap ${
                   activeTab === 'saved'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >
-                Saved Jobs ({profileData.savedJobs.length})
+                Saved ({profileData.savedJobs.length})
               </button>
               <button
                 onClick={() => setActiveTab('referrals')}
-                className={`px-6 py-4 text-sm font-medium border-b-2 ${
+                className={`px-4 sm:px-6 py-3 sm:py-4 text-xs sm:text-sm font-medium border-b-2 whitespace-nowrap ${
                   activeTab === 'referrals'
                     ? 'border-blue-600 text-blue-600'
                     : 'border-transparent text-gray-500 hover:text-gray-700'
                 }`}
               >
-                Referral Requests ({profileData.referralRequests.length})
+                Referrals ({profileData.referralRequests.length})
               </button>
             </nav>
           </div>
 
-          <div className="p-6">
+          <div className="p-4 sm:p-6">
             {/* Job Applications Tab */}
             {activeTab === 'applications' && (
               <div className="space-y-4">
                 {profileData.jobApplications.length === 0 ? (
-                  <div className="text-center py-12">
-                    <p className="text-gray-500 text-lg">No job applications yet</p>
+                  <div className="text-center py-8 sm:py-12">
+                    <p className="text-gray-500 text-base sm:text-lg">No job applications yet</p>
                     <button
                       onClick={() => navigate('/jobs')}
                       className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
@@ -329,24 +331,24 @@ export default function UserProfile() {
                       key={application.id}
                       className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
                     >
-                      <div className="flex justify-between items-start">
+                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
                         <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-gray-800">
+                          <h3 className="text-base sm:text-lg font-semibold text-gray-800">
                             {application.job.title}
                           </h3>
-                          <p className="text-gray-600">{application.job.company}</p>
-                          <p className="text-sm text-gray-500">{application.job.location}</p>
+                          <p className="text-gray-600 text-sm sm:text-base">{application.job.company}</p>
+                          <p className="text-xs sm:text-sm text-gray-500">{application.job.location}</p>
                         </div>
-                        <div className="text-right">
+                        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 sm:text-right">
                           <span
-                            className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
+                            className={`px-3 py-1 rounded-full text-xs sm:text-sm font-medium ${getStatusColor(
                               application.status
                             )}`}
                           >
                             {application.status.replace('_', ' ')}
                           </span>
-                          <p className="text-sm text-gray-500 mt-2">
-                            Applied: {formatDate(application.appliedAt)}
+                          <p className="text-xs sm:text-sm text-gray-500 sm:mt-2">
+                            {formatDate(application.appliedAt)}
                           </p>
                         </div>
                       </div>
@@ -360,8 +362,8 @@ export default function UserProfile() {
             {activeTab === 'saved' && (
               <div className="space-y-4">
                 {profileData.savedJobs.length === 0 ? (
-                  <div className="text-center py-12">
-                    <p className="text-gray-500 text-lg">No saved jobs yet</p>
+                  <div className="text-center py-8 sm:py-12">
+                    <p className="text-gray-500 text-base sm:text-lg">No saved jobs yet</p>
                     <button
                       onClick={() => navigate('/jobs')}
                       className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
@@ -375,31 +377,31 @@ export default function UserProfile() {
                       key={saved.id}
                       className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
                     >
-                      <div className="flex justify-between items-start">
+                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
                         <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-gray-800">
+                          <h3 className="text-base sm:text-lg font-semibold text-gray-800">
                             {saved.job.title}
                           </h3>
-                          <p className="text-gray-600">{saved.job.company}</p>
-                          <p className="text-sm text-gray-500">{saved.job.location}</p>
+                          <p className="text-gray-600 text-sm sm:text-base">{saved.job.company}</p>
+                          <p className="text-xs sm:text-sm text-gray-500">{saved.job.location}</p>
                           {saved.job.salary && (
-                            <p className="text-sm text-green-600 font-medium mt-1">
+                            <p className="text-xs sm:text-sm text-green-600 font-medium mt-1">
                               {saved.job.salary}
                             </p>
                           )}
                           {saved.notes && (
-                            <p className="text-sm text-gray-600 mt-2 italic">
+                            <p className="text-xs sm:text-sm text-gray-600 mt-2 italic">
                               Note: {saved.notes}
                             </p>
                           )}
                         </div>
-                        <div className="text-right">
-                          <p className="text-sm text-gray-500 mb-2">
-                            Saved: {formatDate(saved.savedAt)}
+                        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0">
+                          <p className="text-xs sm:text-sm text-gray-500">
+                            {formatDate(saved.savedAt)}
                           </p>
                           <button
                             onClick={() => handleRemoveSavedJob(saved.job.id)}
-                            className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm"
+                            className="px-3 py-1.5 sm:px-4 sm:py-2 bg-red-600 text-white rounded hover:bg-red-700 text-xs sm:text-sm"
                           >
                             Remove
                           </button>
@@ -415,8 +417,8 @@ export default function UserProfile() {
             {activeTab === 'referrals' && (
               <div className="space-y-4">
                 {profileData.referralRequests.length === 0 ? (
-                  <div className="text-center py-12">
-                    <p className="text-gray-500 text-lg">No referral requests yet</p>
+                  <div className="text-center py-8 sm:py-12">
+                    <p className="text-gray-500 text-base sm:text-lg">No referral requests yet</p>
                     <button
                       onClick={() => navigate('/referral-jobs')}
                       className="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
@@ -430,28 +432,28 @@ export default function UserProfile() {
                       key={request.id}
                       className="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
                     >
-                      <div className="flex justify-between items-start">
+                      <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-3">
                         <div className="flex-1">
-                          <h3 className="text-lg font-semibold text-gray-800">
+                          <h3 className="text-base sm:text-lg font-semibold text-gray-800">
                             {request.job.title}
                           </h3>
-                          <p className="text-gray-600">{request.job.company}</p>
+                          <p className="text-gray-600 text-sm sm:text-base">{request.job.company}</p>
                           {request.eligibilityMessage && (
-                            <p className="text-sm text-gray-600 mt-2">
+                            <p className="text-xs sm:text-sm text-gray-600 mt-2">
                               {request.eligibilityMessage}
                             </p>
                           )}
                         </div>
-                        <div className="text-right">
+                        <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-2 sm:text-right border-t sm:border-t-0 pt-3 sm:pt-0">
                           <span
-                            className={`px-3 py-1 rounded-full text-sm font-medium ${getStatusColor(
+                            className={`px-3 py-1 rounded-full text-xs sm:text-sm font-medium ${getStatusColor(
                               request.status
                             )}`}
                           >
                             {request.status}
                           </span>
-                          <p className="text-sm text-gray-500 mt-2">
-                            Requested: {formatDate(request.createdAt)}
+                          <p className="text-xs sm:text-sm text-gray-500">
+                            {formatDate(request.createdAt)}
                           </p>
                         </div>
                       </div>
