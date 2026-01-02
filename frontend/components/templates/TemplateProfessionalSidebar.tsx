@@ -59,6 +59,7 @@ const TemplateProfessionalSidebar = forwardRef<HTMLDivElement, TemplateProps>(
     const pageStyle: React.CSSProperties = {
       width: '8.5in',
       minHeight: '11in',
+      maxHeight: '11in',
       display: 'flex',
       background: mainBg,
       fontFamily: 'Calibri, "Segoe UI", Arial, sans-serif',
@@ -67,7 +68,9 @@ const TemplateProfessionalSidebar = forwardRef<HTMLDivElement, TemplateProps>(
       lineHeight: 1.5,
       boxSizing: 'border-box',
       printColorAdjust: 'exact',
-      WebkitPrintColorAdjust: 'exact'
+      WebkitPrintColorAdjust: 'exact',
+      overflow: 'hidden',
+      position: 'relative'
     };
 
     const sidebarStyle: React.CSSProperties = {
@@ -285,6 +288,19 @@ const TemplateProfessionalSidebar = forwardRef<HTMLDivElement, TemplateProps>(
 
     return (
       <div ref={ref} className="resume-page" style={pageStyle}>
+        <style>{`
+          @media print {
+            .resume-page {
+              width: 8.5in !important;
+              height: 11in !important;
+              max-height: 11in !important;
+              overflow: hidden !important;
+              page-break-after: always;
+            }
+            section { page-break-inside: avoid !important; }
+          }
+          @page { size: letter; margin: 0; }
+        `}</style>
         {/* === LEFT SIDEBAR === */}
         <div style={sidebarStyle}>
           {/* Profile Photo Placeholder */}

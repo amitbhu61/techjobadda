@@ -6,6 +6,7 @@ import { renderBullets } from './atsStyleHelpers';
 const executivePageStyle: React.CSSProperties = {
   width: '8.5in',
   minHeight: '11in',
+  maxHeight: '11in',
   background: '#ffffffff',
   padding: '0.55in',
   fontFamily: '"Times New Roman", Georgia, serif',
@@ -14,7 +15,9 @@ const executivePageStyle: React.CSSProperties = {
   color: '#2E2E2E',
   boxSizing: 'border-box',
   printColorAdjust: 'exact',
-  WebkitPrintColorAdjust: 'exact'
+  WebkitPrintColorAdjust: 'exact',
+  overflow: 'hidden',
+  position: 'relative'
 };
 
 const executiveHeaderName: React.CSSProperties = {
@@ -131,6 +134,25 @@ const TemplateExecutive = forwardRef<HTMLDivElement, TemplateProps>(function Tem
 
   return (
     <div ref={ref} className="resume-page" style={executivePageStyle}>
+      {/* Print styles for proper page breaks */}
+      <style>{`
+        @media print {
+          .resume-page {
+            width: 8.5in !important;
+            height: 11in !important;
+            max-height: 11in !important;
+            overflow: hidden !important;
+            page-break-after: always;
+          }
+          section {
+            page-break-inside: avoid !important;
+          }
+        }
+        @page {
+          size: letter;
+          margin: 0;
+        }
+      `}</style>
       <header style={{ textAlign: 'center', marginBottom: '24px' }}>
         <h1 style={executiveHeaderName}>{resumeData.personalInfo?.fullName}</h1>
         {resumeData.personalInfo?.profession && (

@@ -57,6 +57,7 @@ const TemplateElegant = forwardRef<HTMLDivElement, TemplateProps>(
     const pageStyle: React.CSSProperties = {
       width: '8.5in',
       minHeight: '11in',
+      maxHeight: '11in',
       background: '#ffffff',
       fontFamily: '"Cormorant Garamond", Georgia, "Times New Roman", serif',
       fontSize: '11pt',
@@ -65,7 +66,9 @@ const TemplateElegant = forwardRef<HTMLDivElement, TemplateProps>(
       boxSizing: 'border-box',
       padding: '0.6in',
       printColorAdjust: 'exact',
-      WebkitPrintColorAdjust: 'exact'
+      WebkitPrintColorAdjust: 'exact',
+      overflow: 'hidden',
+      position: 'relative'
     };
 
     const headerStyle: React.CSSProperties = {
@@ -293,6 +296,25 @@ const TemplateElegant = forwardRef<HTMLDivElement, TemplateProps>(
 
     return (
       <div ref={ref} className="resume-page" style={pageStyle}>
+        {/* Print styles for proper page breaks */}
+        <style>{`
+          @media print {
+            .resume-page {
+              width: 8.5in !important;
+              height: 11in !important;
+              max-height: 11in !important;
+              overflow: hidden !important;
+              page-break-after: always;
+            }
+            section {
+              page-break-inside: avoid !important;
+            }
+          }
+          @page {
+            size: letter;
+            margin: 0;
+          }
+        `}</style>
         {/* === HEADER === */}
         <header style={headerStyle}>
           <h1 style={nameStyle}>{personal.fullName || 'Your Name'}</h1>

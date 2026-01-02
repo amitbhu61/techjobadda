@@ -40,13 +40,16 @@ const TemplateCompact = forwardRef<HTMLDivElement, TemplateProps>(function Templ
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
+    maxHeight: '11in',
     padding: '0.4in 0.5in',
     background: '#ffffff',
     fontFamily: '"Roboto", "Segoe UI", Arial, sans-serif',
     fontSize: '9.5pt',
     color: accentColor,
     lineHeight: 1.45,
-    boxSizing: 'border-box'
+    boxSizing: 'border-box',
+    overflow: 'hidden',
+    position: 'relative'
   };
 
   const headerStyle: React.CSSProperties = {
@@ -153,6 +156,19 @@ const TemplateCompact = forwardRef<HTMLDivElement, TemplateProps>(function Templ
 
   return (
     <div ref={ref} className="resume-page" style={page}>
+      <style>{`
+        @media print {
+          .resume-page {
+            width: 8.5in !important;
+            height: 11in !important;
+            max-height: 11in !important;
+            overflow: hidden !important;
+            page-break-after: always;
+          }
+          section { page-break-inside: avoid !important; }
+        }
+        @page { size: letter; margin: 0; }
+      `}</style>
       {/* Compact Header */}
       <header style={headerStyle}>
         <div>

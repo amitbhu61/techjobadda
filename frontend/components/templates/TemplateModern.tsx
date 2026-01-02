@@ -76,8 +76,9 @@ const TemplateModern = forwardRef<HTMLDivElement, TemplateProps>(function Templa
 
   // === Layout containers ===
   const page: React.CSSProperties = {
-    width: '8in',
+    width: '8.5in',
     minHeight: '11in',
+    maxHeight: '11in',
     display: 'flex',
     background: '#ffffff',
     fontFamily: '"Segoe UI", Calibri, Arial, sans-serif',
@@ -86,7 +87,9 @@ const TemplateModern = forwardRef<HTMLDivElement, TemplateProps>(function Templa
     lineHeight: 1.55,
     boxSizing: 'border-box',
     printColorAdjust: 'exact',
-    WebkitPrintColorAdjust: 'exact'
+    WebkitPrintColorAdjust: 'exact',
+    overflow: 'hidden',
+    position: 'relative'
   };
 
   const leftCol: React.CSSProperties = {
@@ -224,6 +227,27 @@ const TemplateModern = forwardRef<HTMLDivElement, TemplateProps>(function Templa
 
   return (
     <div ref={ref} className="resume-page" style={page}>
+      {/* Print styles for proper page breaks */}
+      <style>{`
+        @media print {
+          .resume-page {
+            width: 8.5in !important;
+            height: 11in !important;
+            max-height: 11in !important;
+            overflow: hidden !important;
+            page-break-after: always;
+            break-after: page;
+          }
+          section {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+        }
+        @page {
+          size: letter;
+          margin: 0;
+        }
+      `}</style>
       {/* === LEFT COLUMN (Dark Sidebar) === */}
       <aside style={leftCol}>
         {/* NAME & PROFESSION */}

@@ -24,13 +24,14 @@ export const itemBreakStyle: React.CSSProperties = {
 
 // ✅ PAGE LAYOUT
 export const pageStyle: React.CSSProperties = {
-  width: '8.0in',         // Slightly reduced from 8.5in for safe printable width
-  minHeight: '12.5in',    // Standard letter height minus printer buffer
+  width: '8.5in',         // Standard letter width
+  minHeight: '11in',      // Standard letter height
+  maxHeight: '11in',      // Prevent content overflow
   margin: '0 auto',       // Centers the content in the page
-  paddingTop: '0.1in',    // Equal padding on all sides
+  paddingTop: '0.5in',    // Equal padding on all sides
   paddingBottom: '0.5in',
-  paddingLeft: '0.1in',
-  paddingRight: '0.3in',
+  paddingLeft: '0.6in',
+  paddingRight: '0.6in',
   background: '#FFFFFF',
   boxSizing: 'border-box',
   position: 'relative' as 'relative',

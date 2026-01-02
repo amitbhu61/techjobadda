@@ -41,12 +41,15 @@ const TemplateBoldHeader = forwardRef<HTMLDivElement, TemplateProps>(function Te
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
+    maxHeight: '11in',
     background: '#ffffff',
     fontFamily: '"Segoe UI", Roboto, Arial, sans-serif',
     fontSize: '10.5pt',
     color: textDark,
     lineHeight: 1.55,
-    boxSizing: 'border-box'
+    boxSizing: 'border-box',
+    overflow: 'hidden',
+    position: 'relative'
   };
 
   const headerStyle: React.CSSProperties = {
@@ -125,6 +128,20 @@ const TemplateBoldHeader = forwardRef<HTMLDivElement, TemplateProps>(function Te
 
   return (
     <div ref={ref} className="resume-page" style={page}>
+      {/* Print styles */}
+      <style>{`
+        @media print {
+          .resume-page {
+            width: 8.5in !important;
+            height: 11in !important;
+            max-height: 11in !important;
+            overflow: hidden !important;
+            page-break-after: always;
+          }
+          section { page-break-inside: avoid !important; }
+        }
+        @page { size: letter; margin: 0; }
+      `}</style>
       {/* Bold Header */}
       <header style={headerStyle}>
         <h1 style={nameStyle}>{personal.fullName}</h1>

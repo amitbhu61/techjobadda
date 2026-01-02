@@ -58,17 +58,20 @@ const TemplateClassic = forwardRef<HTMLDivElement, TemplateProps>(function Templ
 
   // === Page Style ===
   const pageStyle: React.CSSProperties = {
-    width: '7.25in',
+    width: '8.5in',
     minHeight: '11in',
+    maxHeight: '11in',
     background: '#ffffff',
-    padding: '0.8in',
+    padding: '0.7in',
     fontFamily: '"Georgia", "Times New Roman", serif',
     color: '#111',
     fontSize: '10.8pt',
     lineHeight: 1.55,
     boxSizing: 'border-box',
     printColorAdjust: 'exact',
-    WebkitPrintColorAdjust: 'exact'
+    WebkitPrintColorAdjust: 'exact',
+    overflow: 'hidden',
+    position: 'relative'
   };
 
   // === Header ===
@@ -189,6 +192,27 @@ const TemplateClassic = forwardRef<HTMLDivElement, TemplateProps>(function Templ
 
   return (
     <div ref={ref} className="resume-page" style={pageStyle}>
+      {/* Print styles for proper page breaks */}
+      <style>{`
+        @media print {
+          .resume-page {
+            width: 8.5in !important;
+            height: 11in !important;
+            max-height: 11in !important;
+            overflow: hidden !important;
+            page-break-after: always;
+            break-after: page;
+          }
+          section {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+        }
+        @page {
+          size: letter;
+          margin: 0;
+        }
+      `}</style>
       {/* Header */}
       <header style={headerStyle}>
         <h1 style={nameStyle}>{personal.fullName}</h1>

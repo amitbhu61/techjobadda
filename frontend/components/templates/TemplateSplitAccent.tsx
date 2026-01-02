@@ -41,6 +41,7 @@ const TemplateSplitAccent = forwardRef<HTMLDivElement, TemplateProps>(function T
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
+    maxHeight: '11in',
     padding: 0,
     background: '#ffffff',
     fontFamily: '"Poppins", "Segoe UI", Arial, sans-serif',
@@ -48,7 +49,8 @@ const TemplateSplitAccent = forwardRef<HTMLDivElement, TemplateProps>(function T
     color: darkText,
     lineHeight: 1.5,
     boxSizing: 'border-box',
-    overflow: 'hidden'
+    overflow: 'hidden',
+    position: 'relative'
   };
 
   const header: React.CSSProperties = {
@@ -166,6 +168,19 @@ const TemplateSplitAccent = forwardRef<HTMLDivElement, TemplateProps>(function T
 
   return (
     <div ref={ref} className="resume-page" style={page}>
+      <style>{`
+        @media print {
+          .resume-page {
+            width: 8.5in !important;
+            height: 11in !important;
+            max-height: 11in !important;
+            overflow: hidden !important;
+            page-break-after: always;
+          }
+          section { page-break-inside: avoid !important; }
+        }
+        @page { size: letter; margin: 0; }
+      `}</style>
       {/* Split Diagonal Header */}
       <header style={header}>
         <div style={nameSection}>

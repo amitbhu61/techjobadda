@@ -35,13 +35,16 @@ const TemplateCleanATS = forwardRef<HTMLDivElement, TemplateProps>(function Temp
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
+    maxHeight: '11in',
     padding: '0.6in 0.7in',
     background: '#ffffff',
     fontFamily: 'Arial, Helvetica, sans-serif',
     fontSize: '11pt',
     color: '#000000',
     lineHeight: 1.5,
-    boxSizing: 'border-box'
+    boxSizing: 'border-box',
+    overflow: 'hidden',
+    position: 'relative'
   };
 
   const headerStyle: React.CSSProperties = {
@@ -111,6 +114,20 @@ const TemplateCleanATS = forwardRef<HTMLDivElement, TemplateProps>(function Temp
 
   return (
     <div ref={ref} className="resume-page" style={page}>
+      {/* Print styles */}
+      <style>{`
+        @media print {
+          .resume-page {
+            width: 8.5in !important;
+            height: 11in !important;
+            max-height: 11in !important;
+            overflow: hidden !important;
+            page-break-after: always;
+          }
+          section { page-break-inside: avoid !important; }
+        }
+        @page { size: letter; margin: 0; }
+      `}</style>
       {/* Header */}
       <header style={headerStyle}>
         <h1 style={nameStyle}>{personal.fullName}</h1>

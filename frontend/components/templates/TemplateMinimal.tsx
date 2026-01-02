@@ -45,15 +45,18 @@ const TemplateMinimal = forwardRef<HTMLDivElement, TemplateProps>(function Templ
     .filter(Boolean);
 
   const minimalPageStyle: React.CSSProperties = {
-    width: '9.4in',
+    width: '8.5in',
     minHeight: '11in',
+    maxHeight: '11in',
     background: '#fff',
-    padding: '0.5in',
+    padding: '0.6in',
     fontFamily: '"Roboto", Helvetica, Arial, sans-serif',
-    fontSize: '12.5pt',
+    fontSize: '11pt',
     lineHeight: 1.6,
     color: '#222',
-    boxSizing: 'border-box'
+    boxSizing: 'border-box',
+    overflow: 'hidden',
+    position: 'relative'
   };
 
   const minimalHeaderName: React.CSSProperties = {
@@ -119,7 +122,26 @@ const TemplateMinimal = forwardRef<HTMLDivElement, TemplateProps>(function Templ
 
   return (
     <div ref={ref} className="resume-page" style={minimalPageStyle}>
-      <header style={{ marginBottom: '40px' }}>
+      {/* Print styles for proper page breaks */}
+      <style>{`
+        @media print {
+          .resume-page {
+            width: 8.5in !important;
+            height: 11in !important;
+            max-height: 11in !important;
+            overflow: hidden !important;
+            page-break-after: always;
+          }
+          section {
+            page-break-inside: avoid !important;
+          }
+        }
+        @page {
+          size: letter;
+          margin: 0;
+        }
+      `}</style>
+      <header style={{ marginBottom: '30px' }}>
         <h1 style={minimalHeaderName}>{personal.fullName}</h1>
         {personal.profession && <div style={minimalHeaderRole}>{personal.profession}</div>}
         <div style={minimalHeaderMeta}>

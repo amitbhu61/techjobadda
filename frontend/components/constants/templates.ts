@@ -15,6 +15,8 @@ import TemplateTimeline from '../templates/TemplateTimeline';
 import TemplateCompact from '../templates/TemplateCompact';
 import TemplateSplitAccent from '../templates/TemplateSplitAccent';
 import TemplateMetro from '../templates/TemplateMetro';
+import TemplateProfessionalClassic from '../templates/TemplateProfessionalClassic';
+import TemplateSingleColumnPro from '../templates/TemplateSingleColumnPro';
 import {  dummyResumeData} from '../templates/dummyResumeData';
 
 // Define the structure for template configuration
@@ -435,6 +437,58 @@ export const TEMPLATES: TemplateConfig[] = [
       borderWidth: '0',
       borderColor: 'transparent',
       borderRadius: '8px',
+    },
+  },
+  {
+    id: 'professional-classic',
+    name: 'Professional Classic',
+    description: 'A polished and professional template with a bold header, modern blue color scheme, and clean layout. Perfect for business professionals, managers, and corporate roles.',
+    component: TemplateProfessionalClassic,
+    colors: {
+      primary: '#2c3e50',
+      secondary: '#FFFFFF',
+      accent: '#3498db',
+    },
+    previewData: dummyResumeData,
+    fontStyles: {
+      fontFamily: '"Calibri", "Segoe UI", Arial, sans-serif',
+      fontSize: '11pt',
+      fontWeight: 'normal',
+    },
+    spacing: {
+      margin: '0.7in 0.8in',
+      padding: '0',
+    },
+    borderStyles: {
+      borderWidth: '4px',
+      borderColor: '#3498db',
+      borderRadius: '0',
+    },
+  },
+  {
+    id: 'single-column-pro',
+    name: 'Single Column Professional',
+    description: 'Single-column, compact spacing, clean headings, thin dividers, minimal icons. Mirrors the provided resume spec exactly.',
+    component: TemplateSingleColumnPro,
+    colors: {
+      primary: '#1F2937',
+      secondary: '#FFFFFF',
+      accent: '#2563EB',
+    },
+    previewData: dummyResumeData,
+    fontStyles: {
+      fontFamily: '"Inter", "Source Sans 3", "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+      fontSize: '12px',
+      fontWeight: 'normal',
+    },
+    spacing: {
+      margin: '0.75in 0.7in',
+      padding: '0',
+    },
+    borderStyles: {
+      borderWidth: '1px',
+      borderColor: '#E5E7EB',
+      borderRadius: '0',
     },
   },
 ];

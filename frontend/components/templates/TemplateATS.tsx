@@ -145,7 +145,28 @@ const TemplateATS = forwardRef(function TemplateATS(
   };
 
   return (
-    <div ref={ref} className="template-ats" style={{ ...pageStyle }}>
+    <div ref={ref} className="template-ats resume-page" style={{ ...pageStyle }}>
+      {/* Print styles for proper page breaks */}
+      <style>{`
+        @media print {
+          .resume-page, .template-ats {
+            width: 8.5in !important;
+            height: 11in !important;
+            max-height: 11in !important;
+            overflow: hidden !important;
+            page-break-after: always;
+            break-after: page;
+          }
+          section {
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+          }
+        }
+        @page {
+          size: letter;
+          margin: 0;
+        }
+      `}</style>
       <header style={{ marginBottom: '14px', textAlign: 'center' }}>
         <h1 style={headerNameStyle}>{resumeData.personalInfo?.fullName}</h1>
         {resumeData.personalInfo?.profession && (
