@@ -66,13 +66,29 @@ export default function AdminDashboard() {
     jobType: 'FULL_TIME',
     isReferralJob: false,
     minExperience: '',
-    requiredSkills: ''
+    requiredSkills: '',
+    applyUrl: ''
   });
   
   // AI Job
   const [showAIJobForm, setShowAIJobForm] = useState(false);
   const [aiJobUrl, setAiJobUrl] = useState('');
   const [aiPreview, setAiPreview] = useState<any>(null);
+  
+  // Paste Content
+  const [showPasteForm, setShowPasteForm] = useState(false);
+  const [pasteContent, setPasteContent] = useState('');
+  const [pasteCompany, setPasteCompany] = useState('');
+  const [pasteApplyUrl, setPasteApplyUrl] = useState('');
+  const [pasteProcessing, setPasteProcessing] = useState(false);
+
+  // Admin Job Filters
+  const [jobFilter, setJobFilter] = useState({
+    sortBy: 'newest',
+    company: '',
+    searchQuery: ''
+  });
+  const [uniqueCompanies, setUniqueCompanies] = useState<string[]>([]);
   const [aiProcessing, setAiProcessing] = useState(false);
   
   // Users
@@ -141,6 +157,10 @@ export default function AdminDashboard() {
       setStats(statsRes.data);
       setJobs(jobsRes.data);
       setUserStats(userStatsRes.data);
+      
+      // Extract unique companies for filter dropdown
+      const companies = [...new Set(jobsRes.data.map((j: any) => j.company).filter(Boolean))].sort();
+      setUniqueCompanies(companies as string[]);
       
       // Process referral data
       const referrals = Array.isArray(referralRes.data) ? referralRes.data : [];
@@ -270,9 +290,51 @@ export default function AdminDashboard() {
     setJobForm({
       title: '', company: '', location: '', description: '',
       salary: '', requirements: '', jobType: 'FULL_TIME',
-      isReferralJob: false, minExperience: '', requiredSkills: ''
+      isReferralJob: false, minExperience: '', requiredSkills: '', applyUrl: ''
     });
   };
+
+  // Filter and sort jobs
+  const getFilteredJobs = () => {
+    let filtered = [...jobs];
+    
+    // Filter by search query
+    if (jobFilter.searchQuery) {
+      const query = jobFilter.searchQuery.toLowerCase();
+      filtered = filtered.filter(job => 
+        job.title?.toLowerCase().includes(query) ||
+        job.company?.toLowerCase().includes(query) ||
+        job.location?.toLowerCase().includes(query)
+      );
+    }
+    
+    // Filter by company
+    if (jobFilter.company) {
+      filtered = filtered.filter(job => job.company === jobFilter.company);
+    }
+    
+    // Sort
+    switch (jobFilter.sortBy) {
+      case 'newest':
+        filtered.sort((a, b) => new Date(b.postedDate || 0).getTime() - new Date(a.postedDate || 0).getTime());
+        break;
+      case 'oldest':
+        filtered.sort((a, b) => new Date(a.postedDate || 0).getTime() - new Date(b.postedDate || 0).getTime());
+        break;
+      case 'company':
+        filtered.sort((a, b) => (a.company || '').localeCompare(b.company || ''));
+        break;
+      case 'title':
+        filtered.sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+        break;
+      default:
+        break;
+    }
+    
+    return filtered;
+  };
+
+  const filteredJobs = getFilteredJobs();
 
   const handleEditJob = (job: any) => {
     setEditingJob(job);
@@ -280,9 +342,47 @@ export default function AdminDashboard() {
       title: job.title || '', company: job.company || '', location: job.location || '',
       description: job.description || '', salary: job.salary || '', requirements: job.requirements || '',
       jobType: job.jobType || 'FULL_TIME', isReferralJob: job.isReferralJob || false,
-      minExperience: job.minExperience || '', requiredSkills: job.requiredSkills?.join(', ') || ''
+      minExperience: job.minExperience || '', requiredSkills: job.requiredSkills?.join(', ') || '',
+      applyUrl: job.applyUrl || ''
     });
     setShowJobForm(true);
+  };
+
+  // Handle Paste Content Processing
+  const handlePasteContentProcess = async () => {
+    if (!pasteContent.trim() || pasteContent.length < 50) {
+      alert('Please paste at least 50 characters of job content');
+      return;
+    }
+    setPasteProcessing(true);
+    try {
+      const response = await aiJobAPI.processJobFromContent(pasteContent, pasteCompany, pasteApplyUrl);
+      if (response.data.success) {
+        const preview = response.data.preview;
+        setJobForm({
+          title: preview.title || '',
+          company: preview.company || pasteCompany || '',
+          location: preview.location || '',
+          description: preview.description || '',
+          salary: preview.salary || '',
+          requirements: preview.requirements || '',
+          jobType: preview.jobType || 'FULL_TIME',
+          isReferralJob: false,
+          minExperience: '',
+          requiredSkills: '',
+          applyUrl: pasteApplyUrl || preview.applyUrl || ''
+        });
+        setShowPasteForm(false);
+        setShowJobForm(true);
+        setPasteContent('');
+        setPasteCompany('');
+        setPasteApplyUrl('');
+      }
+    } catch (error: any) {
+      alert(error.response?.data?.message || 'Error processing content');
+    } finally {
+      setPasteProcessing(false);
+    }
   };
 
   const handleDeleteJob = async (jobId: number) => {
@@ -328,7 +428,8 @@ export default function AdminDashboard() {
       setJobForm({
         title: aiPreview.title || '', company: aiPreview.company || '', location: aiPreview.location || '',
         description: aiPreview.description || '', salary: aiPreview.salary || '', requirements: aiPreview.requirements || '',
-        jobType: aiPreview.jobType || 'FULL_TIME', isReferralJob: false, minExperience: '', requiredSkills: ''
+        jobType: aiPreview.jobType || 'FULL_TIME', isReferralJob: false, minExperience: '', requiredSkills: '',
+        applyUrl: aiJobUrl || ''
       });
       setShowAIJobForm(false);
       setShowJobForm(true);
@@ -555,6 +656,15 @@ export default function AdminDashboard() {
                     AI Import
                   </button>
                   <button
+                    onClick={() => setShowPasteForm(true)}
+                    className="px-4 py-2 bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-lg hover:from-green-600 hover:to-teal-600 flex items-center gap-2"
+                  >
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                    </svg>
+                    Paste Content
+                  </button>
+                  <button
                     onClick={() => { resetJobForm(); setEditingJob(null); setShowJobForm(true); }}
                     className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
                   >
@@ -700,42 +810,129 @@ export default function AdminDashboard() {
 
           {/* Jobs Tab */}
           {activeTab === 'jobs' && (
-            <div className="bg-gray-800 rounded-xl border border-gray-700">
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-700/50">
-                    <tr>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Job Title</th>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Company</th>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Location</th>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Type</th>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Posted</th>
-                      <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-700">
-                    {jobs.map((job) => (
-                      <tr key={job.id} className="hover:bg-gray-700/50">
-                        <td className="px-6 py-4 text-white font-medium">{job.title}</td>
-                        <td className="px-6 py-4 text-gray-300">{job.company}</td>
-                        <td className="px-6 py-4 text-gray-300">{job.location}</td>
-                        <td className="px-6 py-4">
-                          <span className={`px-2 py-1 text-xs rounded-full ${job.isReferralJob ? 'bg-purple-500/20 text-purple-400' : 'bg-blue-500/20 text-blue-400'}`}>
-                            {job.isReferralJob ? 'Referral' : 'Normal'}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 text-gray-400 text-sm">{new Date(job.postedDate).toLocaleDateString()}</td>
-                        <td className="px-6 py-4">
-                          <div className="flex gap-2">
-                            <button onClick={() => handleEditJob(job)} className="text-blue-400 hover:text-blue-300">Edit</button>
-                            <button onClick={() => handleDeleteJob(job.id)} className="text-red-400 hover:text-red-300">Delete</button>
-                          </div>
-                        </td>
+            <div className="space-y-4">
+              {/* Filter Bar */}
+              <div className="bg-gray-800 rounded-xl border border-gray-700 p-4">
+                <div className="flex flex-col lg:flex-row gap-4">
+                  {/* Search */}
+                  <div className="flex-1">
+                    <div className="relative">
+                      <svg className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                      <input
+                        type="text"
+                        value={jobFilter.searchQuery}
+                        onChange={(e) => setJobFilter({...jobFilter, searchQuery: e.target.value})}
+                        placeholder="Search jobs by title, company, location..."
+                        className="w-full pl-10 pr-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+                  
+                  {/* Company Filter */}
+                  <div className="w-full lg:w-48">
+                    <select
+                      value={jobFilter.company}
+                      onChange={(e) => setJobFilter({...jobFilter, company: e.target.value})}
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="">All Companies</option>
+                      {uniqueCompanies.map((company) => (
+                        <option key={company} value={company}>{company}</option>
+                      ))}
+                    </select>
+                  </div>
+                  
+                  {/* Sort By */}
+                  <div className="w-full lg:w-40">
+                    <select
+                      value={jobFilter.sortBy}
+                      onChange={(e) => setJobFilter({...jobFilter, sortBy: e.target.value})}
+                      className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="newest">Newest First</option>
+                      <option value="oldest">Oldest First</option>
+                      <option value="company">By Company</option>
+                      <option value="title">By Title</option>
+                    </select>
+                  </div>
+                  
+                  {/* Clear Filters */}
+                  {(jobFilter.searchQuery || jobFilter.company || jobFilter.sortBy !== 'newest') && (
+                    <button
+                      onClick={() => setJobFilter({ sortBy: 'newest', company: '', searchQuery: '' })}
+                      className="px-4 py-2 bg-red-600/20 text-red-400 border border-red-600/50 rounded-lg hover:bg-red-600/30"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+                
+                {/* Filter Stats */}
+                <div className="mt-3 flex items-center gap-4 text-sm text-gray-400">
+                  <span>Showing {filteredJobs.length} of {jobs.length} jobs</span>
+                  {jobFilter.company && <span className="px-2 py-1 bg-blue-600/20 text-blue-400 rounded">Company: {jobFilter.company}</span>}
+                  {jobFilter.searchQuery && <span className="px-2 py-1 bg-green-600/20 text-green-400 rounded">Search: "{jobFilter.searchQuery}"</span>}
+                </div>
+              </div>
+
+              {/* Jobs Table */}
+              <div className="bg-gray-800 rounded-xl border border-gray-700">
+                <div className="overflow-x-auto">
+                  <table className="w-full">
+                    <thead className="bg-gray-700/50">
+                      <tr>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Job Title</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Company</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Location</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Type</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Apply URL</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Posted</th>
+                        <th className="px-6 py-4 text-left text-xs font-medium text-gray-400 uppercase">Actions</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-                {jobs.length === 0 && <p className="text-gray-500 text-center py-8">No jobs found</p>}
+                    </thead>
+                    <tbody className="divide-y divide-gray-700">
+                      {filteredJobs.map((job) => (
+                        <tr key={job.id} className="hover:bg-gray-700/50">
+                          <td className="px-6 py-4">
+                            <div>
+                              <p className="text-white font-medium">{job.title}</p>
+                              {job.id && <p className="text-gray-500 text-xs">ID: #{job.id}</p>}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-gray-300">{job.company}</td>
+                          <td className="px-6 py-4 text-gray-300">{job.location}</td>
+                          <td className="px-6 py-4">
+                            <span className={`px-2 py-1 text-xs rounded-full ${job.isReferralJob ? 'bg-purple-500/20 text-purple-400' : 'bg-blue-500/20 text-blue-400'}`}>
+                              {job.isReferralJob ? 'Referral' : job.jobType?.replace('_', ' ') || 'Full Time'}
+                            </span>
+                          </td>
+                          <td className="px-6 py-4">
+                            {job.applyUrl ? (
+                              <a href={job.applyUrl} target="_blank" rel="noopener noreferrer" className="text-green-400 hover:text-green-300 text-xs flex items-center gap-1">
+                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                                </svg>
+                                External
+                              </a>
+                            ) : (
+                              <span className="text-gray-500 text-xs">Internal</span>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 text-gray-400 text-sm">{job.postedDate ? new Date(job.postedDate).toLocaleDateString() : 'N/A'}</td>
+                          <td className="px-6 py-4">
+                            <div className="flex gap-2">
+                              <button onClick={() => handleEditJob(job)} className="text-blue-400 hover:text-blue-300">Edit</button>
+                              <button onClick={() => handleDeleteJob(job.id)} className="text-red-400 hover:text-red-300">Delete</button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {filteredJobs.length === 0 && <p className="text-gray-500 text-center py-8">No jobs found matching filters</p>}
+                </div>
               </div>
             </div>
           )}
@@ -1178,6 +1375,13 @@ export default function AdminDashboard() {
                 <textarea value={jobForm.requirements} onChange={(e) => setJobForm({...jobForm, requirements: e.target.value})} rows={3}
                   className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white" />
               </div>
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">Apply URL (External Link)</label>
+                <input type="url" value={jobForm.applyUrl} onChange={(e) => setJobForm({...jobForm, applyUrl: e.target.value})}
+                  placeholder="https://company.com/careers/apply"
+                  className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white" />
+                <p className="text-gray-500 text-xs mt-1">Users will be redirected to this URL when they click "Apply Now"</p>
+              </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm text-gray-400 mb-1">Job Type</label>
@@ -1232,14 +1436,120 @@ export default function AdminDashboard() {
                 </div>
               </div>
               {aiPreview && (
-                <div className="bg-gray-700/50 rounded-lg p-4 space-y-2">
+                <div className="bg-gray-700/50 rounded-lg p-4 space-y-3">
                   <p className="text-white font-medium">{aiPreview.title}</p>
                   <p className="text-gray-400 text-sm">{aiPreview.company} • {aiPreview.location}</p>
-                  <button onClick={applyAIPreview} className="w-full mt-4 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                  <div className="bg-green-900/30 border border-green-600/50 rounded-lg p-3">
+                    <p className="text-green-400 text-xs font-medium mb-1">✓ Apply URL (Auto-set)</p>
+                    <p className="text-gray-300 text-sm truncate">{aiJobUrl}</p>
+                    <p className="text-gray-500 text-xs mt-1">Users clicking "Apply Now" will be redirected here</p>
+                  </div>
+                  <button onClick={applyAIPreview} className="w-full mt-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
                     Use This Job
                   </button>
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Paste Content Modal */}
+      {showPasteForm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-gray-800 rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-gray-700 flex justify-between items-center">
+              <div>
+                <h2 className="text-xl font-bold text-white">📋 Paste Job Content</h2>
+                <p className="text-gray-400 text-sm mt-1">Paste job details from any source. AI will extract & format it.</p>
+              </div>
+              <button 
+                onClick={() => { setShowPasteForm(false); setPasteContent(''); setPasteCompany(''); setPasteApplyUrl(''); }} 
+                className="text-gray-400 hover:text-white"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              {/* Company Name (Optional) */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Company Name (Optional)</label>
+                <input
+                  type="text"
+                  value={pasteCompany}
+                  onChange={(e) => setPasteCompany(e.target.value)}
+                  placeholder="e.g., Google, Microsoft, Amazon..."
+                  className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                />
+              </div>
+              
+              {/* Apply URL */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Apply URL (Original Job Link)</label>
+                <input
+                  type="url"
+                  value={pasteApplyUrl}
+                  onChange={(e) => setPasteApplyUrl(e.target.value)}
+                  placeholder="https://company.com/careers/job-123"
+                  className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                />
+                <p className="text-gray-500 text-xs mt-1">Users will be redirected here when they click "Apply Now"</p>
+              </div>
+
+              {/* Job Content */}
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">Job Content *</label>
+                <textarea
+                  value={pasteContent}
+                  onChange={(e) => setPasteContent(e.target.value)}
+                  placeholder="Paste the entire job description here...
+
+Example:
+Software Engineer - Google Cloud
+
+Location: Bangalore, India
+Experience: 3-5 years
+
+About the role:
+We are looking for a talented Software Engineer...
+
+Requirements:
+- Bachelor's degree in Computer Science
+- Experience with distributed systems
+..."
+                  rows={12}
+                  className="w-full px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:ring-2 focus:ring-green-500 focus:border-transparent resize-none"
+                />
+                <p className="text-gray-500 text-xs mt-1">
+                  {pasteContent.length} characters {pasteContent.length < 50 && pasteContent.length > 0 && '(minimum 50 required)'}
+                </p>
+              </div>
+
+              {/* Process Button */}
+              <button
+                onClick={handlePasteContentProcess}
+                disabled={pasteProcessing || pasteContent.length < 50}
+                className="w-full px-4 py-3 bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-lg hover:from-green-600 hover:to-teal-600 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              >
+                {pasteProcessing ? (
+                  <>
+                    <svg className="animate-spin h-5 w-5" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    </svg>
+                    Processing with AI...
+                  </>
+                ) : (
+                  <>
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                    </svg>
+                    Extract & Format with AI
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>

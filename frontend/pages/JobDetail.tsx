@@ -18,6 +18,8 @@ interface JobPosting {
   minExperience?: number;
   requiredSkills?: string[];
   referrerId?: number;
+  applyUrl?: string;
+  sourceUrl?: string;
 }
 
 export default function JobDetail() {
@@ -135,6 +137,12 @@ export default function JobDetail() {
   };
 
   const handleApply = () => {
+    // If job has an external apply URL, redirect to it
+    if (job?.applyUrl) {
+      window.open(job.applyUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    
     if (job?.isReferralJob) {
       setShowReferralForm(true);
     } else {

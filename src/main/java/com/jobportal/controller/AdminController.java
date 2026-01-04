@@ -199,6 +199,50 @@ public class AdminController {
         }
     }
 
+    @PostMapping("/jobs/ai-content")
+    public ResponseEntity<?> processJobFromContent(@RequestBody Map<String, String> request) {
+        try {
+            String content = request.get("content");
+            String applyUrl = request.get("applyUrl");
+            String companyName = request.get("company");
+            
+            if (content == null || content.trim().length() < 50) {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Please provide job content (minimum 50 characters)"
+                ));
+            }
+
+            Map<String, Object> result = aiJobService.processJobFromContent(
+                content.trim(), 
+                companyName != null ? companyName.trim() : "",
+                applyUrl != null ? applyUrl.trim() : ""
+            );
+            
+            if ((Boolean) result.get("success")) {
+                return ResponseEntity.ok(result);
+            } else {
+                return ResponseEntity.badRequest().body(result);
+            }
+        } catch (Exception e) {
+            String errorMessage = e.getMessage();
+            
+            if (errorMessage.contains("Rate limit") || errorMessage.contains("Too Many Requests") || errorMessage.contains("RATE_LIMIT")) {
+                return ResponseEntity.status(429).body(Map.of(
+                    "success", false,
+                    "message", "AI service is currently busy. Please wait a moment and try again.",
+                    "error", "rate_limit_exceeded"
+                ));
+            } else {
+                return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", "Error processing job content: " + errorMessage,
+                    "error", "processing_error"
+                ));
+            }
+        }
+    }
+
     @PostMapping("/jobs/test-scraping")
     public ResponseEntity<?> testScraping(@RequestBody Map<String, String> request) {
         try {

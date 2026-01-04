@@ -1,5 +1,6 @@
 package com.jobportal.model;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -20,7 +21,7 @@ public class JobPosting {
     @Column(nullable = false)
     private String title;
 
-    @Column(length = 5000)
+    @Column(columnDefinition = "TEXT")
     private String description;
 
     @Column(nullable = false)
@@ -29,7 +30,7 @@ public class JobPosting {
     private String location;
     private String salary;
 
-    @Column(length = 5000)
+    @Column(columnDefinition = "TEXT")
     private String requirements;
 
     @Enumerated(EnumType.STRING)
@@ -37,6 +38,7 @@ public class JobPosting {
     @Builder.Default
     private JobType jobType = JobType.FULL_TIME;
 
+    @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate postedDate;
 
     @Column(name = "recruiter_id")
@@ -57,6 +59,12 @@ public class JobPosting {
 
     @Column(name = "referrer_id")
     private Long referrerId;
+
+    @Column(name = "apply_url", length = 1000)
+    private String applyUrl;
+
+    @Column(name = "source_url", length = 1000)
+    private String sourceUrl;
 
     public enum JobType {
         FULL_TIME,

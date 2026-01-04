@@ -20,7 +20,6 @@ interface Filters {
   location: string;
   company: string;
   jobType: string;
-  salaryRange: string;
   sortBy: string;
 }
 
@@ -36,7 +35,6 @@ export default function Jobs() {
     location: '',
     company: '',
     jobType: '',
-    salaryRange: '',
     sortBy: 'newest'
   });
   const [showFilters, setShowFilters] = useState(false);
@@ -59,7 +57,6 @@ export default function Jobs() {
       if (filters.location) queryParams.append('location', filters.location);
       if (filters.company) queryParams.append('company', filters.company);
       if (filters.jobType) queryParams.append('jobType', filters.jobType);
-      if (filters.salaryRange) queryParams.append('salaryRange', filters.salaryRange);
       queryParams.append('sortBy', filters.sortBy);
       queryParams.append('page', currentPage.toString());
       queryParams.append('limit', jobsPerPage.toString());
@@ -86,7 +83,6 @@ export default function Jobs() {
       location: '',
       company: '',
       jobType: '',
-      salaryRange: '',
       sortBy: 'newest'
     });
     setCurrentPage(1);
@@ -278,7 +274,7 @@ export default function Jobs() {
                     <option value="salary">Salary High to Low</option>
                   </select>
                   
-                  {(filters.search || filters.location || filters.company || filters.jobType || filters.salaryRange) && (
+                  {(filters.search || filters.location || filters.company || filters.jobType) && (
                     <button
                       onClick={clearFilters}
                       className="px-4 py-2 text-gray-600 hover:text-gray-800 font-medium transition-colors"
@@ -321,19 +317,14 @@ export default function Jobs() {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Salary Range</label>
-                    <select
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                    <input
+                      type="text"
+                      placeholder="City, State, or Remote"
                       className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                      value={filters.salaryRange}
-                      onChange={(e) => handleFilterChange('salaryRange', e.target.value)}
-                    >
-                      <option value="">Any Salary</option>
-                      <option value="0-50000">$0 - $50,000</option>
-                      <option value="50000-75000">$50,000 - $75,000</option>
-                      <option value="75000-100000">$75,000 - $100,000</option>
-                      <option value="100000-150000">$100,000 - $150,000</option>
-                      <option value="150000+">$150,000+</option>
-                    </select>
+                      value={filters.location}
+                      onChange={(e) => handleFilterChange('location', e.target.value)}
+                    />
                   </div>
                   
                   <div className="flex items-end">

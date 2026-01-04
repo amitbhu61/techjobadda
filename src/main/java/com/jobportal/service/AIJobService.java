@@ -101,7 +101,7 @@ public class AIJobService {
                     scrapedData.get("companyName"),
                     jobUrl
                 );
-                processingMode = "Production Mode (OpenAI API)";
+                processingMode = "Production Mode (Groq AI)";
             }
             
             return Map.of(
@@ -120,6 +120,47 @@ public class AIJobService {
                 "message", "Error generating job preview: " + e.getMessage(),
                 "error", e.getClass().getSimpleName()
             );
+        }
+    }
+
+    /**
+     * Process job from pasted content (no URL scraping needed)
+     */
+    public Map<String, Object> processJobFromContent(String content, String companyName, String applyUrl) {
+        try {
+            // Process with AI
+            Map<String, String> aiProcessedData;
+            String processingMode;
+            
+            if (demoMode) {
+                aiProcessedData = mockAIJobProcessingService.generateMockJobContent(
+                    content,
+                    companyName.isEmpty() ? "Unknown Company" : companyName,
+                    applyUrl.isEmpty() ? "Pasted Content" : applyUrl
+                );
+                processingMode = "Demo Mode (Mock AI Processing)";
+            } else {
+                aiProcessedData = aiJobProcessingService.rewriteJobContent(
+                    content,
+                    companyName.isEmpty() ? "Unknown Company" : companyName,
+                    applyUrl.isEmpty() ? "Pasted Content" : applyUrl
+                );
+                processingMode = "Production Mode (Groq AI)";
+            }
+            
+            // Add apply URL to the result
+            aiProcessedData.put("applyUrl", applyUrl);
+            
+            return Map.of(
+                "success", true,
+                "message", "Job content processed successfully",
+                "preview", aiProcessedData,
+                "processingMode", processingMode,
+                "demoMode", demoMode
+            );
+            
+        } catch (Exception e) {
+            throw new RuntimeException("Error processing job content: " + e.getMessage(), e);
         }
     }
 

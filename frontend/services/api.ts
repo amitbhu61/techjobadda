@@ -45,7 +45,11 @@ export const aiJobAPI = {
   
   // Process and post job from URL
   processJobFromUrl: (url: string) => 
-    API.post('/admin/jobs/ai-process', { url })
+    API.post('/admin/jobs/ai-process', { url }),
+
+  // Process job from pasted content
+  processJobFromContent: (content: string, company: string, applyUrl: string) =>
+    API.post('/admin/jobs/ai-content', { content, company, applyUrl })
 };
 
 export default API;

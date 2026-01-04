@@ -30,6 +30,5 @@
     },
     "types": ["vite/client"]
   },
-  "include": ["src", "components", "pages", "services", "types", "utils"],
-  "references": [{ "path": "./tsconfig.node.json" }]
+  "include": ["src", "components", "pages", "services", "types", "utils"]
 }
