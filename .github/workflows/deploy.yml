@@ -59,6 +59,7 @@ jobs:
       uses: actions/download-artifact@v4
       with:
         name: techjobadda-build
+        path: ./artifact
 
     # 2. Setup SSH
     - name: Setup SSH
@@ -73,13 +74,13 @@ jobs:
       run: |
         ssh ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} \
           "rm -rf /var/www/techjobadda/*"
-        scp -r frontend/dist/* \
+        scp -r artifact/frontend/dist/* \
           ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/var/www/techjobadda/
 
     # 4. Deploy Backend JAR
     - name: Deploy Backend
       run: |
-        scp target/*.jar \
+        scp artifact/target/*.jar \
           ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/ubuntu/techjobadda/target/
 
     # 5. Restart Backend (uses your scripts)
