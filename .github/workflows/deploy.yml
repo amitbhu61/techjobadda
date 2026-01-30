@@ -78,7 +78,7 @@ jobs:
       run: |
         ssh ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} \
           "rm -rf /var/www/techjobadda/*"
-        scp -r artifact/frontend/dist/* \
+        scp -r artifact/frontend/dist \
           ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/var/www/techjobadda/
 
     # 5. Deploy Backend JAR
