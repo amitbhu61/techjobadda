@@ -60,8 +60,12 @@ jobs:
       with:
         name: techjobadda-build
         path: ./artifact
+    
+    # 2. Debug artifact contents 
+    - name: Debug artifact contents
+      run: ls -R artifact
 
-    # 2. Setup SSH
+    # 3. Setup SSH
     - name: Setup SSH
       run: |
         mkdir -p ~/.ssh
@@ -69,7 +73,7 @@ jobs:
         chmod 600 ~/.ssh/id_rsa
         ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
 
-    # 3. Deploy Frontend (clean + copy)
+    # 4. Deploy Frontend (clean + copy)
     - name: Deploy Frontend
       run: |
         ssh ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} \
@@ -77,13 +81,13 @@ jobs:
         scp -r artifact/frontend/dist/* \
           ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/var/www/techjobadda/
 
-    # 4. Deploy Backend JAR
+    # 5. Deploy Backend JAR
     - name: Deploy Backend
       run: |
         scp artifact/target/*.jar \
           ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/ubuntu/techjobadda/target/
 
-    # 5. Restart Backend (uses your scripts)
+    # 6. Restart Backend (uses your scripts)
     - name: Restart Backend
       run: |
         ssh ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
