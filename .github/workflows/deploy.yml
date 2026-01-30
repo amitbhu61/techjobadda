@@ -76,9 +76,9 @@ jobs:
     # 4. Deploy Frontend (clean + copy)
     - name: Deploy Frontend
       run: |
-          ssh ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "rm -rf /var/www/techjobadda/* && mkdir -p /var/www/techjobadda"
-          rsync -avz artifact/frontend/dist/ \
-            ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/var/www/techjobadda/
+           ssh ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} "rm -rf /home/ubuntu/techjobadda/* && mkdir -p /home/ubuntu/techjobadda"
+           rsync -avz artifact/frontend/dist/ \
+              ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/ubuntu/techjobadda/
 
     # 5. Deploy Backend JAR
     - name: Deploy Backend
