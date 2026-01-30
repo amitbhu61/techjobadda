@@ -105,8 +105,19 @@ const ResumeTemplatesList: React.FC<ResumeTemplatesListProps> = ({
                   <div className="text-gray-400 text-sm">Template Preview</div>
                 )}
               </div>
+              {/* Category Badge */}
+              {(template as any).category === 'ats' && (
+                <span className="absolute top-3 left-3 bg-green-600 text-white rounded-full px-2 py-0.5 text-xs font-semibold shadow">
+                  ✅ ATS
+                </span>
+              )}
+              {(template as any).category === 'modern' && (
+                <span className="absolute top-3 left-3 bg-purple-600 text-white rounded-full px-2 py-0.5 text-xs font-semibold shadow">
+                  🎨 Modern
+                </span>
+              )}
               <h3 className="font-bold text-blue-900 text-lg mb-1 text-center">{template.name}</h3>
-              <p className="text-xs text-gray-600 mb-2 text-center">{template.description}</p>
+              <p className="text-xs text-gray-600 mb-2 text-center line-clamp-2">{template.description}</p>
               <div className="flex gap-2 mt-2">
                 <div
                   className="w-4 h-4 rounded-full border-2 border-gray-300"

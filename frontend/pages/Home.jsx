@@ -63,7 +63,13 @@ export default function Home() {
       try {
         // Fetch recent jobs for featured section
         const jobsResponse = await API.get('/jobs?limit=3');
-        setFeaturedJobs(jobsResponse.data || []);
+        
+        // Ensure we get an array - handle different response formats
+        const jobs = Array.isArray(jobsResponse.data) 
+          ? jobsResponse.data 
+          : (jobsResponse.data?.jobs || []);
+        
+        setFeaturedJobs(jobs);
         
         // Mock stats for now - you can replace with actual API calls
         setStats({
@@ -73,6 +79,7 @@ export default function Home() {
         });
       } catch (error) {
         console.error('Error fetching home data:', error);
+        setFeaturedJobs([]); // Set empty array on error
       } finally {
         setLoading(false);
       }
@@ -319,39 +326,125 @@ export default function Home() {
           <div className="absolute inset-0 opacity-20">
             <div className="absolute inset-0 bg-gradient-to-br from-purple-400/20 to-blue-600/20"></div>
             <div className="absolute top-0 right-1/4 w-96 h-96 bg-yellow-400/10 rounded-full mix-blend-multiply filter blur-xl animate-pulse"></div>
-            <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-pink-400/10 rounded-full mix-blend-multiply filter blur-xl animate-pulse delay-75"></div>
+            <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-red-400/10 rounded-full mix-blend-multiply filter blur-xl animate-pulse delay-75"></div>
           </div>
           
-          <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-4 sm:mb-6">
-              Ready to Start Your Career Journey?
-            </h2>
-            <p className="text-lg sm:text-xl lg:text-2xl mb-8 sm:mb-10 text-purple-100 max-w-3xl mx-auto leading-relaxed">
-              Join thousands of job seekers who have found their dream jobs through our platform
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center items-center">
-              <Link 
-                to="/register" 
-                className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 bg-white text-purple-600 font-semibold rounded-xl hover:bg-gray-100 transition-all duration-300 shadow-lg hover:shadow-xl btn-hover-lift group"
-              >
-                <svg className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                </svg>
-                Sign Up Free
-              </Link>
-              <Link 
-                to="/login" 
-                className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 border-2 border-white text-white font-semibold rounded-xl hover:bg-white hover:text-purple-600 transition-all duration-300 shadow-lg hover:shadow-xl btn-hover-lift group"
-              >
-                <svg className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013 3v1" />
-                </svg>
-                Sign In
-              </Link>
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24">
+            <div className="text-center animate-fade-in">
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold mb-4 sm:mb-6 leading-tight">
+                Join Our Community
+              </h2>
+              <p className="text-lg sm:text-xl lg:text-2xl mb-8 sm:mb-10 text-blue-100 max-w-3xl mx-auto leading-relaxed px-4">
+                Sign up now to unlock exclusive features and connect with top employers
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center items-center px-4">
+                <Link 
+                  to="/signup" 
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 bg-white text-purple-600 font-semibold rounded-xl hover:bg-gray-100 transition-all duration-300 shadow-lg hover:shadow-xl btn-hover-lift group"
+                >
+                  <svg className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                  </svg>
+                  Sign Up Free
+                </Link>
+                <Link 
+                  to="/login" 
+                  className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 border-2 border-white text-white font-semibold rounded-xl hover:bg-white hover:text-purple-600 transition-all duration-300 shadow-lg hover:shadow-xl btn-hover-lift group"
+                >
+                  <svg className="w-5 h-5 mr-2 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12H9m6 4H9m6-8H9" />
+                  </svg>
+                  Log In
+                </Link>
+              </div>
             </div>
           </div>
         </div>
       )}
+
+      {/* Footer */}
+      <div className="bg-gray-800 text-white py-12 sm:py-16 lg:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-12">
+            <div>
+              <h3 className="text-lg sm:text-xl font-semibold mb-4">Company</h3>
+              <ul className="space-y-2">
+                <li>
+                  <Link to="/about" className="text-gray-400 hover:text-white transition-colors">About Us</Link>
+                </li>
+                <li>
+                  <Link to="/careers" className="text-gray-400 hover:text-white transition-colors">Careers</Link>
+                </li>
+                <li>
+                  <Link to="/contact" className="text-gray-400 hover:text-white transition-colors">Contact</Link>
+                </li>
+                <li>
+                  <Link to="/blog" className="text-gray-400 hover:text-white transition-colors">Blog</Link>
+                </li>
+              </ul>
+            </div>
+            
+            <div>
+              <h3 className="text-lg sm:text-xl font-semibold mb-4">Support</h3>
+              <ul className="space-y-2">
+                <li>
+                  <Link to="/faq" className="text-gray-400 hover:text-white transition-colors">FAQ</Link>
+                </li>
+                <li>
+                  <Link to="/terms" className="text-gray-400 hover:text-white transition-colors">Terms of Service</Link>
+                </li>
+                <li>
+                  <Link to="/privacy" className="text-gray-400 hover:text-white transition-colors">Privacy Policy</Link>
+                </li>
+                <li>
+                  <Link to="/help" className="text-gray-400 hover:text-white transition-colors">Help Center</Link>
+                </li>
+              </ul>
+            </div>
+            
+            <div className="hidden lg:block">
+              <h3 className="text-lg sm:text-xl font-semibold mb-4">Follow Us</h3>
+              <div className="flex space-x-4">
+                <Link to="#" className="text-gray-400 hover:text-white transition-colors">
+                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12c0 5.52 4.48 10 10 10s10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" />
+                    <path d="M15.5 10H13v2.5h2.5V15H13v2.5h2.5c1.38 0 2.5-1.12 2.5-2.5V10c0-1.38-1.12-2.5-2.5-2.5H13V7h2.5C17.88 7 19 8.12 19 10v4c0 1.88-1.12 3-3 3H13v2h2.5c2.76 0 5-2.24 5-5v-4c0-2.76-2.24-5-5-5H13V2h2.5C17.88 2 19 3.12 19 5v4c0 1.88-1.12 3-3 3H13v2h2.5c2.76 0 5-2.24 5-5V5c0-2.76-2.24-5-5-5H12V0h1.5C17.52 0 22 4.48 22 10v4c0 5.52-4.48 10-10 10z" />
+                  </svg>
+                </Link>
+                <Link to="#" className="text-gray-400 hover:text-white transition-colors">
+                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12c0 5.52 4.48 10 10 10s10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" />
+                    <path d="M15.5 10H13v2.5h2.5V15H13v2.5h2.5c1.38 0 2.5-1.12 2.5-2.5V10c0-1.38-1.12-2.5-2.5-2.5H13V7h2.5C17.88 7 19 8.12 19 10v4c0 1.88-1.12 3-3 3H13v2h2.5c2.76 0 5-2.24 5-5v-4c0-2.76-2.24-5-5-5H13V2h2.5C17.88 2 19 3.12 19 5v4c0 1.88-1.12 3-3 3H13v2h2.5c2.76 0 5-2.24 5-5V5c0-2.76-2.24-5-5-5H12V0h1.5C17.52 0 22 4.48 22 10v4c0 5.52-4.48 10-10 10z" />
+                  </svg>
+                </Link>
+                <Link to="#" className="text-gray-400 hover:text-white transition-colors">
+                  <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M12 2C6.48 2 2 6.48 2 12c0 5.52 4.48 10 10 10s10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z" />
+                    <path d="M15.5 10H13v2.5h2.5V15H13v2.5h2.5c1.38 0 2.5-1.12 2.5-2.5V10c0-1.38-1.12-2.5-2.5-2.5H13V7h2.5C17.88 7 19 8.12 19 10v4c0 1.88-1.12 3-3 3H13v2h2.5c2.76 0 5-2.24 5-5v-4c0-2.76-2.24-5-5-5H13V2h2.5C17.88 2 19 3.12 19 5v4c0 1.88-1.12 3-3 3H13v2h2.5c2.76 0 5-2.24 5-5V5c0-2.76-2.24-5-5-5H12V0h1.5C17.52 0 22 4.48 22 10v4c0 5.52-4.48 10-10 10z" />
+                  </svg>
+                </Link>
+              </div>
+            </div>
+            
+            <div>
+              <h3 className="text-lg sm:text-xl font-semibold mb-4">Subscribe to Our Newsletter</h3>
+              <p className="text-gray-400 text-sm mb-4">
+                Get the latest job postings and career tips directly in your inbox
+              </p>
+              <div className="flex flex-col sm:flex-row gap-4">
+                <input 
+                  type="email" 
+                  placeholder="Enter your email"
+                  className="flex-1 px-4 py-2 rounded-full bg-gray-700 text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50"
+                />
+                <button className="inline-flex items-center justify-center px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-full hover:from-blue-700 hover:to-indigo-700 transition-all duration-300 shadow-md hover:shadow-lg">
+                  Subscribe
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

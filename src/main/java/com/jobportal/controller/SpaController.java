@@ -4,33 +4,20 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 
 /**
- * SPA Controller to forward all non-API routes to React's index.html
- * This ensures React Router works properly for client-side routing
+ * SPA Controller - Fallback for direct HTML file requests
+ * 
+ * Primary routing is handled by WebConfig (global solution)
+ * This controller serves as a backup for edge cases
  */
 @Controller
 public class SpaController {
 
     /**
-     * Forward all non-API, non-static requests to index.html
-     * This allows React Router to handle client-side routing
+     * Fallback endpoint for any unmatched routes
+     * Forwards to index.html to let React Router handle routing
      */
-    @GetMapping(value = {
-        "/",
-        "/home",
-        "/jobs",
-        "/jobs/**",
-        "/login",
-        "/register",
-        "/resume-builder",
-        "/resume-builder/**",
-        "/about",
-        "/contact",
-        "/admin",
-        "/admin/**",
-        "/profile",
-        "/profile/**"
-    })
-    public String forwardToReact() {
+    @GetMapping("/**")
+    public String forwardToIndex() {
         return "forward:/index.html";
     }
 }

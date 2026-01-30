@@ -35,7 +35,6 @@ const TemplateCleanATS = forwardRef<HTMLDivElement, TemplateProps>(function Temp
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
-    maxHeight: '11in',
     padding: '0.6in 0.7in',
     background: '#ffffff',
     fontFamily: 'Arial, Helvetica, sans-serif',
@@ -43,7 +42,7 @@ const TemplateCleanATS = forwardRef<HTMLDivElement, TemplateProps>(function Temp
     color: '#000000',
     lineHeight: 1.5,
     boxSizing: 'border-box',
-    overflow: 'hidden',
+    overflow: 'visible',
     position: 'relative'
   };
 
@@ -119,9 +118,8 @@ const TemplateCleanATS = forwardRef<HTMLDivElement, TemplateProps>(function Temp
         @media print {
           .resume-page {
             width: 8.5in !important;
-            height: 11in !important;
-            max-height: 11in !important;
-            overflow: hidden !important;
+            min-height: 11in !important;
+            overflow: visible !important;
             page-break-after: always;
           }
           section { page-break-inside: avoid !important; }
@@ -222,6 +220,20 @@ const TemplateCleanATS = forwardRef<HTMLDivElement, TemplateProps>(function Temp
               {cert.year && <span> ({cert.year})</span>}
             </div>
           ))}
+        </section>
+      )}
+
+      {/* Languages */}
+      {resumeData.languages?.length > 0 && (
+        <section style={sectionStyle}>
+          <h2 style={sectionTitleStyle}>Languages</h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+            {resumeData.languages.map((lang, i) => (
+              <span key={i} style={{ fontSize: '10pt' }}>
+                {lang.name}{lang.proficiency && ` (${lang.proficiency})`}
+              </span>
+            ))}
+          </div>
         </section>
       )}
     </div>

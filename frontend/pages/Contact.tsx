@@ -83,8 +83,8 @@ export default function Contact() {
       answer: "Simply click on 'Sign Up' and fill in your basic information. It's completely free and takes less than 2 minutes."
     },
     {
-      question: "Is Tech Job Adda free to use?",
-      answer: "Yes! Tech Job Adda is completely free for job seekers. You can search jobs, apply, and use our resume builder at no cost."
+      question: "Is careerLift free to use?",
+      answer: "Yes! careerLift is completely free for professionals. You can search opportunities, apply, and use our resume builder at no cost."
     },
     {
       question: "How do I upload my resume?",

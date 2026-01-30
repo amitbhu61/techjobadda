@@ -1,0 +1,90 @@
+name: Build & Deploy TechJobAdda
+
+on:
+  push:
+    branches: [ master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Checkout source
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # 2. Java 17 (Spring Boot)
+    - name: Setup Java 17
+      uses: actions/setup-java@v3
+      with:
+        java-version: '17'
+        distribution: 'corretto'
+        cache: maven
+
+    # 3. Node 18 (React + Vite)
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '18'
+        cache: npm
+        cache-dependency-path: frontend/package-lock.json
+
+    # 4. Build Frontend
+    - name: Build Frontend
+      working-directory: frontend
+      run: |
+        npm install
+        npm run build
+
+    # 5. Build Backend
+    - name: Build Backend
+      run: mvn clean package -DskipTests
+
+    # 6. Upload artifacts
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: techjobadda-build
+        path: |
+          target/*.jar
+          frontend/dist/
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Download artifacts
+    - name: Download build artifacts
+      uses: actions/download-artifact@v3
+      with:
+        name: techjobadda-build
+
+    # 2. Setup SSH
+    - name: Setup SSH
+      run: |
+        mkdir -p ~/.ssh
+        echo "${{ secrets.EC2_PRIVATE_KEY }}" > ~/.ssh/id_rsa
+        chmod 600 ~/.ssh/id_rsa
+        ssh-keyscan -H ${{ secrets.EC2_HOST }} >> ~/.ssh/known_hosts
+
+    # 3. Deploy Frontend (clean + copy)
+    - name: Deploy Frontend
+      run: |
+        ssh ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} \
+          "rm -rf /var/www/techjobadda/*"
+        scp -r frontend/dist/* \
+          ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/var/www/techjobadda/
+
+    # 4. Deploy Backend JAR
+    - name: Deploy Backend
+      run: |
+        scp target/*.jar \
+          ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }}:/home/ubuntu/techjobadda/target/
+
+    # 5. Restart Backend (uses your scripts)
+    - name: Restart Backend
+      run: |
+        ssh ${{ secrets.EC2_USER }}@${{ secrets.EC2_HOST }} << 'EOF'
+        /home/ubuntu/techjobadda/restart.sh
+        EOF

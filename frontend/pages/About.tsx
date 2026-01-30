@@ -67,21 +67,21 @@ export default function About() {
 
   const team = [
     {
-      name: "Amit Kumar",
+      name: "D.K Singh",
       role: "Founder & CEO",
-      image: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=crop&w=256&q=80",
+      icon: "👔",
       bio: "Former Tech Lead at Google with 10+ years of experience in building scalable platforms."
     },
     {
       name: "Priya Sharma",
       role: "Head of Product",
-      image: "https://images.unsplash.com/photo-1494790108755-2616b612b786?ixlib=rb-1.2.1&auto=format&fit=crop&w=256&q=80",
+      icon: "💼",
       bio: "Product strategist who has helped launch successful career platforms reaching millions of users."
     },
     {
       name: "Rahul Singh",
       role: "CTO",
-      image: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-1.2.1&auto=format&fit=crop&w=256&q=80",
+      icon: "⚙️",
       bio: "Full-stack engineer passionate about creating technology that transforms careers."
     }
   ];
@@ -106,7 +106,7 @@ export default function About() {
               </span>
             </h1>
             <p className="text-lg sm:text-xl lg:text-2xl mb-8 sm:mb-10 text-blue-100 max-w-3xl mx-auto leading-relaxed px-4">
-              Tech Job Adda is revolutionizing how professionals find their dream careers and how companies discover exceptional talent.
+              careerLift is revolutionizing how professionals find their dream careers and how companies discover exceptional talent.
             </p>
           </div>
         </div>
@@ -139,7 +139,7 @@ export default function About() {
                 We believe that finding the right job shouldn't be a struggle. Our mission is to democratize access to career opportunities by leveraging technology to create meaningful connections between job seekers and employers.
               </p>
               <p className="text-lg text-gray-600 mb-8 leading-relaxed">
-                Founded in 2024, Tech Job Adda has grown to become one of India's most trusted job platforms, helping over 1 million professionals advance their careers and assisting thousands of companies find the right talent.
+                Founded in 2024, careerLift has grown to become one of India's most trusted career platforms, helping over 1 million professionals advance their careers and assisting thousands of companies find the right talent.
               </p>
               <Link 
                 to="/jobs" 
@@ -229,11 +229,9 @@ export default function About() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {team.map((member, index) => (
               <div key={index} className="bg-white rounded-2xl p-8 text-center shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-2 animate-scale-in" style={{ animationDelay: `${index * 0.2}s` }}>
-                <img 
-                  src={member.image} 
-                  alt={member.name}
-                  className="w-24 h-24 rounded-full mx-auto mb-6 object-cover ring-4 ring-blue-100"
-                />
+                <div className="w-24 h-24 rounded-full mx-auto mb-6 bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-5xl ring-4 ring-blue-100">
+                  {member.icon}
+                </div>
                 <h3 className="text-xl font-bold text-gray-900 mb-2">{member.name}</h3>
                 <p className="text-blue-600 font-semibold mb-4">{member.role}</p>
                 <p className="text-gray-600 text-sm leading-relaxed">{member.bio}</p>
@@ -257,7 +255,7 @@ export default function About() {
             Ready to Take the Next Step in Your Career?
           </h2>
           <p className="text-xl text-blue-100 mb-10 max-w-3xl mx-auto leading-relaxed">
-            Join millions of professionals who have found their dream jobs through Tech Job Adda. Your future starts today.
+            Join millions of professionals who have found their dream careers through careerLift. Your future starts today.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center items-center">
             <Link 

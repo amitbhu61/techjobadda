@@ -70,6 +70,9 @@ export default function Login() {
         
         window.dispatchEvent(new Event('userLogin'));
         
+        // Check if there was a referral job request
+        const referralJobStr = sessionStorage.getItem('referralJobId');
+        
         // Check if user is admin and redirect accordingly
         const userData = localStorage.getItem('user');
         if (userData) {
@@ -84,7 +87,14 @@ export default function Login() {
             console.error('Error checking admin role:', err);
           }
         }
-        window.location.href = '/';
+        
+        // If user was trying to request a referral, redirect back to referral-jobs
+        if (referralJobStr) {
+          sessionStorage.removeItem('referralJobId');
+          window.location.href = '/referral-jobs';
+        } else {
+          window.location.href = '/';
+        }
       } else {
         setError(result.error || 'Login failed. Please check your credentials.');
       }
@@ -123,6 +133,9 @@ export default function Login() {
         
         window.dispatchEvent(new Event('userLogin'));
         
+        // Check if there was a referral job request
+        const referralJobStr = sessionStorage.getItem('referralJobId');
+        
         // Check if user is admin and redirect accordingly
         const userData = localStorage.getItem('user');
         if (userData) {
@@ -137,7 +150,14 @@ export default function Login() {
             console.error('Error checking admin role:', err);
           }
         }
-        window.location.href = '/';
+        
+        // If user was trying to request a referral, redirect back to referral-jobs
+        if (referralJobStr) {
+          sessionStorage.removeItem('referralJobId');
+          window.location.href = '/referral-jobs';
+        } else {
+          window.location.href = '/';
+        }
       } else {
         setError(result.error || 'Google sign-in failed.');
       }
@@ -365,7 +385,7 @@ export default function Login() {
 
               <div className="text-center">
                 <span className="text-sm text-gray-600">
-                  New to Tech Job Adda?{' '}
+                  New to careerLift?{' '}
                   <Link to="/register" className="font-medium text-blue-600 hover:text-blue-500">Create your account</Link>
                 </span>
               </div>

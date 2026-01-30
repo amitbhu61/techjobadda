@@ -1,4 +1,4 @@
-import { useState, FormEvent } from 'react';
+import { useState, FormEvent, useEffect } from 'react';
 import API from '../services/api';
 
 interface JobPosting {
@@ -45,6 +45,21 @@ export default function ReferralRequestForm({ job, onClose, onSuccess }: Referra
   });
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<EligibilityResult | null>(null);
+  const [isUserLoggedIn, setIsUserLoggedIn] = useState(false);
+
+  // Check if user is logged in on component mount
+  useEffect(() => {
+    const userDataStr = localStorage.getItem('user');
+    const firebaseUser = localStorage.getItem('firebaseUser');
+    
+    if (!userDataStr && !firebaseUser) {
+      // This shouldn't happen as handleRequestReferral already checks, but as a safety measure
+      onClose();
+      return;
+    }
+    
+    setIsUserLoggedIn(true);
+  }, [onClose]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;

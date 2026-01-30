@@ -33,6 +33,8 @@
 
 import React, { useRef, useState, useEffect } from 'react';
 import toast, { Toaster } from 'react-hot-toast';
+import { useNavigate } from 'react-router-dom';
+import { useAuth, auth } from '../src/firebase';
 import { ResumeData } from '../types/resume';
 import ResumeTemplatesList from '../components/ResumeTemplatesList';
 import { TEMPLATES } from '../components/constants/templates';
@@ -45,6 +47,343 @@ import { dummyResumeData } from '../components/templates/dummyResumeData';
 import api from '../services/api';
 
 const LOCAL_STORAGE_KEY = 'resume_builder_data_v1';
+
+// ============================================
+// ATS SCORE & AD-GATED FEATURES
+// ============================================
+
+// Placeholder function for ad integration (AdMob/Google Ads SDK)
+// Replace this with actual ad SDK integration later
+const showAd = (): Promise<boolean> => {
+  return new Promise((resolve) => {
+    // Simulate ad loading and completion
+    console.log('📺 Ad started...');
+    setTimeout(() => {
+      console.log('✅ Ad completed!');
+      resolve(true);
+    }, 2000); // Simulate 2 second ad
+  });
+};
+
+// Calculate ATS Score based on resume completeness and best practices
+const calculateATSScore = (resumeData: ResumeData): { score: number; breakdown: { category: string; score: number; max: number; tips: string[] }[] } => {
+  const breakdown: { category: string; score: number; max: number; tips: string[] }[] = [];
+  
+  // Personal Info (20 points)
+  let personalScore = 0;
+  const personalTips: string[] = [];
+  if (resumeData.personalInfo.fullName) personalScore += 5;
+  else personalTips.push('Add your full name');
+  if (resumeData.personalInfo.email) personalScore += 5;
+  else personalTips.push('Add email address');
+  if (resumeData.personalInfo.phone) personalScore += 5;
+  else personalTips.push('Add phone number');
+  if (resumeData.personalInfo.linkedIn || resumeData.personalInfo.github) personalScore += 5;
+  else personalTips.push('Add LinkedIn or GitHub profile');
+  breakdown.push({ category: 'Contact Info', score: personalScore, max: 20, tips: personalTips });
+  
+  // Summary (15 points)
+  let summaryScore = 0;
+  const summaryTips: string[] = [];
+  if (resumeData.summary) {
+    const wordCount = resumeData.summary.split(/\s+/).length;
+    if (wordCount >= 30) summaryScore = 15;
+    else if (wordCount >= 15) { summaryScore = 10; summaryTips.push('Expand summary to 30+ words'); }
+    else { summaryScore = 5; summaryTips.push('Add a detailed professional summary'); }
+  } else {
+    summaryTips.push('Add a professional summary');
+  }
+  breakdown.push({ category: 'Professional Summary', score: summaryScore, max: 15, tips: summaryTips });
+  
+  // Experience (25 points)
+  let expScore = 0;
+  const expTips: string[] = [];
+  if (resumeData.experience.length >= 2) expScore += 15;
+  else if (resumeData.experience.length === 1) { expScore += 8; expTips.push('Add more work experience'); }
+  else expTips.push('Add work experience');
+  const hasDescriptions = resumeData.experience.every(exp => exp.description && exp.description.length > 50);
+  if (hasDescriptions) expScore += 10;
+  else if (resumeData.experience.length > 0) expTips.push('Add detailed descriptions for each role');
+  breakdown.push({ category: 'Work Experience', score: expScore, max: 25, tips: expTips });
+  
+  // Education (10 points)
+  let eduScore = 0;
+  const eduTips: string[] = [];
+  if (resumeData.education.length >= 1) eduScore = 10;
+  else eduTips.push('Add education details');
+  breakdown.push({ category: 'Education', score: eduScore, max: 10, tips: eduTips });
+  
+  // Skills (20 points)
+  let skillsScore = 0;
+  const skillsTips: string[] = [];
+  const totalSkills = (resumeData.skills?.length || 0) + (resumeData.softSkills?.length || 0);
+  if (totalSkills >= 8) skillsScore = 20;
+  else if (totalSkills >= 5) { skillsScore = 15; skillsTips.push('Add more relevant skills (aim for 8+)'); }
+  else if (totalSkills >= 2) { skillsScore = 8; skillsTips.push('Add more skills to improve visibility'); }
+  else skillsTips.push('Add your key skills');
+  breakdown.push({ category: 'Skills', score: skillsScore, max: 20, tips: skillsTips });
+  
+  // Projects/Certifications (10 points)
+  let extraScore = 0;
+  const extraTips: string[] = [];
+  if (resumeData.projects?.length >= 1) extraScore += 5;
+  else extraTips.push('Add project examples');
+  if (resumeData.certifications?.length >= 1) extraScore += 5;
+  else extraTips.push('Add certifications');
+  breakdown.push({ category: 'Projects & Certs', score: extraScore, max: 10, tips: extraTips });
+  
+  const totalScore = breakdown.reduce((sum, item) => sum + item.score, 0);
+  return { score: totalScore, breakdown };
+};
+
+// Generate Interview Prep Questions based on resume
+const generateInterviewQuestions = (resumeData: ResumeData): string[] => {
+  const questions: string[] = [];
+  
+  // Personal/Background questions
+  questions.push("Tell me about yourself and your professional background.");
+  
+  // Experience-based questions
+  if (resumeData.experience.length > 0) {
+    const latestJob = resumeData.experience[0];
+    questions.push(`What were your key responsibilities at ${latestJob.company}?`);
+    questions.push(`Describe a challenging project you worked on at ${latestJob.company}.`);
+    questions.push("What accomplishment are you most proud of in your career?");
+  }
+  
+  // Skill-based questions
+  if (resumeData.skills && resumeData.skills.length > 0) {
+    const topSkill = resumeData.skills[0];
+    const skillName = typeof topSkill === 'string' ? topSkill : topSkill.name;
+    questions.push(`How would you rate your proficiency in ${skillName}?`);
+    questions.push("Describe a project where you applied your technical skills.");
+  }
+  
+  // Soft skills questions
+  if (resumeData.softSkills && resumeData.softSkills.length > 0) {
+    questions.push("Give an example of how you've demonstrated leadership or teamwork.");
+    questions.push("How do you handle tight deadlines or pressure?");
+  }
+  
+  // General behavioral questions
+  questions.push("Where do you see yourself in 5 years?");
+  questions.push("Why are you interested in this position?");
+  questions.push("What is your greatest strength and weakness?");
+  
+  return questions;
+};
+
+// ATS Score Card Component
+interface ATSScoreCardProps {
+  resumeData: ResumeData;
+  isScoreUnlocked: boolean;
+  onUnlock: () => void;
+  isLoading: boolean;
+}
+
+const ATSScoreCard: React.FC<ATSScoreCardProps> = ({ resumeData, isScoreUnlocked, onUnlock, isLoading }) => {
+  const { score, breakdown } = calculateATSScore(resumeData);
+  
+  const getScoreColor = (s: number) => {
+    if (s >= 80) return 'text-green-600';
+    if (s >= 60) return 'text-yellow-600';
+    if (s >= 40) return 'text-orange-600';
+    return 'text-red-600';
+  };
+  
+  const getScoreBg = (s: number) => {
+    if (s >= 80) return 'from-green-500 to-emerald-500';
+    if (s >= 60) return 'from-yellow-500 to-amber-500';
+    if (s >= 40) return 'from-orange-500 to-red-400';
+    return 'from-red-500 to-red-600';
+  };
+
+  return (
+    <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+      <div className="px-6 py-4 border-b bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50">
+        <h3 className="text-lg font-bold text-gray-900 flex items-center">
+          <div className="w-8 h-8 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center mr-3">
+            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          ATS Score Analysis
+        </h3>
+      </div>
+      
+      <div className="p-6">
+        {/* Score Display */}
+        <div className="text-center mb-6 relative">
+          <div className={`text-7xl font-bold ${isScoreUnlocked ? getScoreColor(score) : 'text-gray-400'} transition-all duration-500`}>
+            {isScoreUnlocked ? score : (
+              <span className="filter blur-lg select-none">{score}</span>
+            )}
+          </div>
+          <div className="text-gray-500 text-sm mt-1">out of 100</div>
+          
+          {!isScoreUnlocked && (
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="bg-white/90 backdrop-blur-sm px-6 py-4 rounded-xl shadow-lg border border-gray-200">
+                <svg className="w-8 h-8 mx-auto text-indigo-600 mb-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                </svg>
+                <p className="text-sm text-gray-600 mb-3">Watch a short ad to unlock</p>
+                <button
+                  onClick={onUnlock}
+                  disabled={isLoading}
+                  className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-medium text-sm hover:from-indigo-700 hover:to-purple-700 transition-all disabled:opacity-50 flex items-center mx-auto"
+                >
+                  {isLoading ? (
+                    <>
+                      <svg className="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                      </svg>
+                      Loading Ad...
+                    </>
+                  ) : (
+                    <>
+                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                      </svg>
+                      Watch Ad to Unlock
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+        
+        {/* Score Progress Bar */}
+        <div className="mb-6">
+          <div className="h-3 bg-gray-200 rounded-full overflow-hidden">
+            <div 
+              className={`h-full bg-gradient-to-r ${getScoreBg(score)} transition-all duration-1000`}
+              style={{ width: isScoreUnlocked ? `${score}%` : '0%' }}
+            />
+          </div>
+        </div>
+        
+        {/* Breakdown */}
+        {isScoreUnlocked && (
+          <div className="space-y-4 animate-fade-in">
+            <h4 className="font-semibold text-gray-800">Score Breakdown</h4>
+            {breakdown.map((item, idx) => (
+              <div key={idx} className="bg-gray-50 rounded-lg p-4">
+                <div className="flex justify-between items-center mb-2">
+                  <span className="font-medium text-gray-700">{item.category}</span>
+                  <span className={`font-bold ${getScoreColor((item.score / item.max) * 100)}`}>
+                    {item.score}/{item.max}
+                  </span>
+                </div>
+                <div className="h-2 bg-gray-200 rounded-full overflow-hidden mb-2">
+                  <div 
+                    className={`h-full bg-gradient-to-r ${getScoreBg((item.score / item.max) * 100)}`}
+                    style={{ width: `${(item.score / item.max) * 100}%` }}
+                  />
+                </div>
+                {item.tips.length > 0 && (
+                  <ul className="text-xs text-gray-500 space-y-1">
+                    {item.tips.map((tip, tipIdx) => (
+                      <li key={tipIdx} className="flex items-start">
+                        <svg className="w-3 h-3 mr-1 mt-0.5 text-amber-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+                        </svg>
+                        {tip}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Interview Prep Card Component
+interface InterviewPrepCardProps {
+  resumeData: ResumeData;
+  isUnlocked: boolean;
+  onUnlock: () => void;
+  isLoading: boolean;
+}
+
+const InterviewPrepCard: React.FC<InterviewPrepCardProps> = ({ resumeData, isUnlocked, onUnlock, isLoading }) => {
+  const questions = generateInterviewQuestions(resumeData);
+  
+  return (
+    <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
+      <div className="px-6 py-4 border-b bg-gradient-to-r from-emerald-50 via-teal-50 to-cyan-50">
+        <h3 className="text-lg font-bold text-gray-900 flex items-center">
+          <div className="w-8 h-8 bg-gradient-to-r from-emerald-600 to-teal-600 rounded-lg flex items-center justify-center mr-3">
+            <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          Interview Prep Questions
+        </h3>
+      </div>
+      
+      <div className="p-6">
+        {!isUnlocked ? (
+          <div className="text-center py-8">
+            <div className="w-16 h-16 mx-auto bg-gradient-to-r from-emerald-100 to-teal-100 rounded-full flex items-center justify-center mb-4">
+              <svg className="w-8 h-8 text-emerald-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              </svg>
+            </div>
+            <h4 className="font-semibold text-gray-800 mb-2">Personalized Interview Questions</h4>
+            <p className="text-sm text-gray-500 mb-4 max-w-xs mx-auto">
+              Get {questions.length} interview questions tailored to your resume and experience.
+            </p>
+            <button
+              onClick={onUnlock}
+              disabled={isLoading}
+              className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-lg font-medium text-sm hover:from-emerald-700 hover:to-teal-700 transition-all disabled:opacity-50 flex items-center mx-auto"
+            >
+              {isLoading ? (
+                <>
+                  <svg className="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Loading Ad...
+                </>
+              ) : (
+                <>
+                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  Watch Ad to Unlock
+                </>
+              )}
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3 animate-fade-in">
+            {questions.map((question, idx) => (
+              <div key={idx} className="flex items-start p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                <div className="w-6 h-6 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-xs font-bold mr-3 flex-shrink-0">
+                  {idx + 1}
+                </div>
+                <p className="text-gray-700 text-sm">{question}</p>
+              </div>
+            ))}
+            <p className="text-xs text-gray-400 mt-4 text-center">
+              💡 Tip: Practice answering these questions out loud before your interview.
+            </p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
 
 function useResumeAutosave(resumeData: ResumeData, setResumeData: (data: ResumeData) => void) {
   // Load from localStorage on mount
@@ -167,6 +506,9 @@ async function importResumeFile(
 }
 
 const ResumeBuilder: React.FC = () => {
+  const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+  
   const resumeRef = useRef<HTMLDivElement>(null);
   const templateRailRef = React.useRef<HTMLDivElement | null>(null);
   const [activeSection, setActiveSection] = useState('personal');
@@ -175,6 +517,56 @@ const ResumeBuilder: React.FC = () => {
   const [templateOffset, setTemplateOffset] = useState(0);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
+  const [isUserLoggedOut, setIsUserLoggedOut] = useState(false);
+
+  // ATS Score & Interview Prep unlock states
+  const [isATSScoreUnlocked, setIsATSScoreUnlocked] = useState(false);
+  const [isInterviewPrepUnlocked, setIsInterviewPrepUnlocked] = useState(false);
+  const [isATSAdLoading, setIsATSAdLoading] = useState(false);
+  const [isInterviewAdLoading, setIsInterviewAdLoading] = useState(false);
+
+  // Listen for logout events to immediately block downloads
+  useEffect(() => {
+    const handleLogout = () => {
+      setIsUserLoggedOut(true);
+      navigate('/login', { replace: true });
+    };
+
+    window.addEventListener('userLoggedOut', handleLogout);
+    return () => window.removeEventListener('userLoggedOut', handleLogout);
+  }, [navigate]);
+
+  // Handle ATS Score unlock via ad
+  const handleUnlockATSScore = async () => {
+    setIsATSAdLoading(true);
+    try {
+      const adCompleted = await showAd();
+      if (adCompleted) {
+        setIsATSScoreUnlocked(true);
+        toast.success('🎉 ATS Score unlocked!');
+      }
+    } catch (error) {
+      toast.error('Ad failed to load. Please try again.');
+    } finally {
+      setIsATSAdLoading(false);
+    }
+  };
+
+  // Handle Interview Prep unlock via ad
+  const handleUnlockInterviewPrep = async () => {
+    setIsInterviewAdLoading(true);
+    try {
+      const adCompleted = await showAd();
+      if (adCompleted) {
+        setIsInterviewPrepUnlocked(true);
+        toast.success('🎉 Interview Prep unlocked!');
+      }
+    } catch (error) {
+      toast.error('Ad failed to load. Please try again.');
+    } finally {
+      setIsInterviewAdLoading(false);
+    }
+  };
 
   const SelectedTemplateComponent = React.useMemo<React.FC<{ resumeData: ResumeData }> | null>(() => {
     const tpl = TEMPLATES.find(t => t.id === resumeTemplate);
@@ -448,6 +840,24 @@ const ResumeBuilder: React.FC = () => {
   // --- PDF DOWNLOAD HANDLER (handleDownloadPDF) ---
   // Generates text-based PDF that can be re-imported
   const handleDownloadPDF = async () => {
+    // Check if user just logged out (immediate block)
+    if (isUserLoggedOut || !user) {
+      toast.error('Please login to download your resume');
+      navigate('/login', { state: { from: '/resume-builder' } });
+      return;
+    }
+
+    // Auth validation - must check BOTH user context and auth token
+    const currentUser = auth.currentUser;
+    const tokenExpiry = (currentUser as any)?.stsTokenManager?.expirationTime || 0;
+    const isTokenValid = !!currentUser && tokenExpiry > Date.now();
+
+    if (!currentUser || !isTokenValid) {
+      toast.error('Please login to download your resume');
+      navigate('/login', { state: { from: '/resume-builder' } });
+      return;
+    }
+    
     if (isGenerating) return;
 
     setIsGenerating(true);
@@ -484,12 +894,166 @@ const ResumeBuilder: React.FC = () => {
     }
   };
 
+  // --- PRINT TO PDF (Browser Native - Best Quality) ---
+  const handlePrintToPDF = () => {
+    // Check if user just logged out (immediate block)
+    if (isUserLoggedOut || !user) {
+      toast.error('Please login to download your resume');
+      navigate('/login', { state: { from: '/resume-builder' } });
+      return;
+    }
+
+    // Auth validation - must check BOTH user context and auth token
+    const currentUserPrint = auth.currentUser;
+    const tokenExpiryPrint = (currentUserPrint as any)?.stsTokenManager?.expirationTime || 0;
+    const isTokenValidPrint = !!currentUserPrint && tokenExpiryPrint > Date.now();
+
+    if (!currentUserPrint || !isTokenValidPrint) {
+      toast.error('Please login to download your resume');
+      navigate('/login', { state: { from: '/resume-builder' } });
+      return;
+    }
+    
+    if (isGenerating) return;
+    
+    try {
+      // Get the resume content
+      const resumeContent = document.getElementById('resume-pdf-content');
+      if (!resumeContent) {
+        toast.error('Resume content not found');
+        return;
+      }
+
+      // Create a new window with only the resume content
+      const printWindow = window.open('', '_blank', 'width=850,height=1100');
+      if (!printWindow) {
+        toast.error('Please allow popups to use Print to PDF');
+        return;
+      }
+
+      // Get all stylesheets from the current page
+      const styles = Array.from(document.styleSheets)
+        .map(sheet => {
+          try {
+            return Array.from(sheet.cssRules).map(rule => rule.cssText).join('\n');
+          } catch (e) {
+            return '';
+          }
+        })
+        .join('\n');
+
+      // Write the print document
+      printWindow.document.write(`
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <title>Resume - ${resumeData.personalInfo?.fullName || 'Download'}</title>
+          <style>
+            ${styles}
+            
+            @page {
+              size: letter;
+              margin: 0.5in;
+            }
+            
+            html, body {
+              margin: 0;
+              padding: 0;
+              background: white;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+            
+            body {
+              display: flex;
+              justify-content: center;
+              padding: 0;
+            }
+            
+            .print-container {
+              width: 8.5in;
+              min-height: 11in;
+              background: white;
+              margin: 0 auto;
+            }
+            
+            .resume-page {
+              width: 100% !important;
+              min-height: 11in !important;
+              max-height: none !important;
+              overflow: visible !important;
+              box-shadow: none !important;
+              border: none !important;
+              border-radius: 0 !important;
+            }
+            
+            @media print {
+              body {
+                margin: 0;
+                padding: 0;
+              }
+              .print-container {
+                width: 100%;
+                box-shadow: none;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="print-container">
+            ${resumeContent.innerHTML}
+          </div>
+        </body>
+        </html>
+      `);
+      
+      printWindow.document.close();
+      
+      // Wait for content to load, then print
+      printWindow.onload = () => {
+        setTimeout(() => {
+          printWindow.focus();
+          printWindow.print();
+        }, 500);
+      };
+      
+      // Fallback if onload doesn't fire
+      setTimeout(() => {
+        printWindow.focus();
+        printWindow.print();
+      }, 1000);
+      
+      toast.success('Print dialog opened! Save as PDF for best quality.', { duration: 4000 });
+    } catch (e) {
+      console.error('Print Error:', e);
+      toast.error('Failed to open print dialog. Please try again.');
+    }
+  };
+
   // --- IMAGE-BASED PDF DOWNLOAD (for exact template appearance) ---
   const handleDownloadImagePDF = async () => {
+    // Check if user just logged out (immediate block)
+    if (isUserLoggedOut || !user) {
+      toast.error('Please login to download your resume');
+      navigate('/login', { state: { from: '/resume-builder' } });
+      return;
+    }
+
+    // Auth validation - must check BOTH user context and auth token
+    const currentUserImg = auth.currentUser;
+    const tokenExpiryImg = (currentUserImg as any)?.stsTokenManager?.expirationTime || 0;
+    const isTokenValidImg = !!currentUserImg && tokenExpiryImg > Date.now();
+
+    if (!currentUserImg || !isTokenValidImg) {
+      toast.error('Please login to download your resume');
+      navigate('/login', { state: { from: '/resume-builder' } });
+      return;
+    }
+    
     if (isGenerating) return;
 
     setIsGenerating(true);
-    toast.loading('Generating high-fidelity PDF...', { duration: 3000 });
+    toast.loading('Generating high-fidelity PDF...', { duration: 3000 });   
 
     try {
       const node = document.getElementById('resume-pdf-content');
@@ -500,14 +1064,24 @@ const ResumeBuilder: React.FC = () => {
 
       const pageEl = (node.querySelector('.resume-page') as HTMLElement) || (node as HTMLElement);
       const clone = pageEl.cloneNode(true) as HTMLElement;
+      
+      // Remove any constraints that might clip content
       clone.style.boxShadow = 'none';
       clone.style.borderRadius = '0';
+      clone.style.maxHeight = 'none';
+      clone.style.height = 'auto';
+      clone.style.overflow = 'visible';
+      clone.style.position = 'relative';
+      clone.style.width = '8.5in';
+      clone.style.minHeight = '11in';
 
       const sandbox = document.createElement('div');
       sandbox.style.position = 'fixed';
       sandbox.style.left = '-10000px';
       sandbox.style.top = '0';
       sandbox.style.background = '#ffffff';
+      sandbox.style.width = '8.5in';
+      sandbox.style.overflow = 'visible';
       sandbox.appendChild(clone);
       document.body.appendChild(sandbox);
 
@@ -632,10 +1206,10 @@ const ResumeBuilder: React.FC = () => {
 
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100">
+    <div className="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 print:bg-white print:min-h-0">
       <Toaster position="top-right" />
       {/* Header */}
-      <header className="bg-white shadow-lg border-b border-gray-100">
+      <header className="bg-white shadow-lg border-b border-gray-100 no-print">
         <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-r from-blue-600 to-indigo-700 rounded-full mb-4">
@@ -721,10 +1295,185 @@ const ResumeBuilder: React.FC = () => {
         </div>
       </header>
     {/* Build a full-width responsive component for resume templates */}
-      <main className="max-w-7xl mx-auto py-12 px-4 sm:px-8 lg:px-12">
-        <div className="space-y-12">{/* MAIN CONTAINER START */}
+      <main className="max-w-7xl mx-auto py-12 px-4 sm:px-8 lg:px-12 print:max-w-none print:p-0 print:m-0">
+        <div className="space-y-12 print:space-y-0">{/* MAIN CONTAINER START */}
+          {/* ACTION BUTTONS BAR - Top */}
+          <div className="w-full max-w-6xl mx-auto no-print">
+            <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-6">
+              <div className="flex flex-wrap gap-3 items-center justify-center">
+                {/* Download PDF Dropdown - Print to PDF as default */}
+                <div className="relative group">
+                  <button
+                    onClick={() => {
+                      const currentUserBtn = auth.currentUser;
+                      const tokenExpiryBtn = (currentUserBtn as any)?.stsTokenManager?.expirationTime || 0;
+                      const isTokenValidBtn = !!currentUserBtn && tokenExpiryBtn > Date.now();
+
+                      if (!currentUserBtn || !isTokenValidBtn || !user) {
+                        toast.error('Please login to download your resume');
+                        navigate('/login', { state: { from: '/resume-builder' } });
+                        return;
+                      }
+                      handlePrintToPDF();
+                    }}
+                    className="inline-flex items-center text-sm px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-md bg-gradient-to-r from-green-600 to-emerald-600 text-white hover:from-green-700 hover:to-emerald-700 hover:shadow-lg"
+                    title="Print to PDF (Best Quality)"
+                  >
+                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                    </svg>
+                    Print to PDF
+                  </button>
+                  {/* Dropdown for alternative formats */}
+                  <div className="absolute left-0 mt-1 w-64 bg-white rounded-lg shadow-xl border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                    <button
+                      onClick={() => {
+                          const currentUserDrop1 = auth.currentUser;
+                          const tokenExpiryDrop1 = (currentUserDrop1 as any)?.stsTokenManager?.expirationTime || 0;
+                          const isTokenValidDrop1 = !!currentUserDrop1 && tokenExpiryDrop1 > Date.now();
+
+                          if (!currentUserDrop1 || !isTokenValidDrop1 || !user) {
+                            toast.error('Please login to download your resume');
+                            navigate('/login', { state: { from: '/resume-builder' } });
+                            return;
+                          }
+                          handlePrintToPDF();
+                        }}
+                      className="w-full px-4 py-3 text-left text-sm hover:bg-green-50 rounded-t-lg flex items-center"
+                    >
+                      <svg className="w-5 h-5 mr-3 text-green-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                      </svg>
+                      <div>
+                        <div className="font-semibold text-gray-800">Print to PDF 🚀</div>
+                        <div className="text-xs text-gray-500">Best quality - use browser print</div>
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => {
+                        const currentUserDrop2 = auth.currentUser;
+                        const tokenExpiryDrop2 = (currentUserDrop2 as any)?.stsTokenManager?.expirationTime || 0;
+                        const isTokenValidDrop2 = !!currentUserDrop2 && tokenExpiryDrop2 > Date.now();
+
+                        if (!currentUserDrop2 || !isTokenValidDrop2 || !user) {
+                          toast.error('Please login to download your resume');
+                          navigate('/login', { state: { from: '/resume-builder' } });
+                          return;
+                        }
+                        handleDownloadImagePDF();
+                      }}
+                      className="w-full px-4 py-3 text-left text-sm hover:bg-purple-50 flex items-center border-t border-gray-100"
+                    >
+                      <svg className="w-5 h-5 mr-3 text-purple-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                      <div>
+                        <div className="font-medium text-gray-800">Download Styled PDF</div>
+                        <div className="text-xs text-gray-500">Auto download, exact template look</div>
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => {
+                        const currentUserDrop3 = auth.currentUser;
+                        const tokenExpiryDrop3 = (currentUserDrop3 as any)?.stsTokenManager?.expirationTime || 0;
+                        const isTokenValidDrop3 = !!currentUserDrop3 && tokenExpiryDrop3 > Date.now();
+
+                        if (!currentUserDrop3 || !isTokenValidDrop3 || !user) {
+                          toast.error('Please login to download your resume');
+                          navigate('/login', { state: { from: '/resume-builder' } });
+                          return;
+                        }
+                        handleDownloadPDF();
+                      }}
+                      className="w-full px-4 py-3 text-left text-sm hover:bg-blue-50 rounded-b-lg flex items-center border-t border-gray-100"
+                    >
+                      <svg className="w-5 h-5 mr-3 text-blue-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                      <div>
+                        <div className="font-medium text-gray-800">ATS-Friendly PDF</div>
+                        <div className="text-xs text-gray-500">Simple text format, can be re-imported</div>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+                <button
+                  onClick={() => importResumeFile(setResumeData, setIsImporting)}
+                  disabled={isImporting}
+                  className={[
+                    "inline-flex items-center text-sm px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-md",
+                    isImporting
+                      ? "bg-gray-400 text-gray-700 cursor-not-allowed"
+                      : "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 hover:shadow-lg"
+                  ].join(' ')}
+                  title="Import resume from PDF, DOC, or DOCX file"
+                >
+                  {isImporting ? (
+                    <svg className="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                  ) : (
+                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                  )}
+                  {isImporting ? 'Importing...' : 'Import Resume'}
+                </button>
+                <button
+                  onClick={() => importResumeJSON(setResumeData)}
+                  className="inline-flex items-center text-sm px-4 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 text-white hover:from-purple-700 hover:to-purple-800 transition-all duration-200 shadow-md hover:shadow-lg font-medium"
+                  title="Import from JSON backup"
+                >
+                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+                  </svg>
+                  Import JSON
+                </button>
+                <button
+                  onClick={() => {
+                    if (confirm('Clear all resume data?')) {
+                      setResumeData({
+                        personalInfo: {
+                          fullName: '',
+                          email: '',
+                          phone: '',
+                          address: '',
+                          profession: '',
+                          github: '',
+                          linkedIn: '',
+                          profileImage: '',
+                        },
+                        summary: '',
+                        experience: [],
+                        education: [],
+                        skills: [],
+                        softSkills: [],
+                        hardSkills: [],
+                        projects: [],
+                        certifications: [],
+                        hobbies: '',
+                        languages: [],
+                        socialMedia: { linkedin: '', instagram: '' },
+                      });
+                      setSoftSkillsInput('');
+                      localStorage.removeItem(LOCAL_STORAGE_KEY);
+                      toast.success('Data cleared');
+                    }
+                  }}
+                  className="inline-flex items-center text-sm px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all duration-200 border border-gray-300 hover:border-gray-400 font-medium"
+                >
+                  <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1-1v3M4 7h16" />
+                  </svg>
+                  Reset
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* TOP SECTION - Form */}
-          <div className="w-full max-w-6xl mx-auto">{/* FORM SECTION START */}
+          <div className="w-full max-w-6xl mx-auto no-print">{/* FORM SECTION START */}
 
             {/* Progress Bar */}
             <div className="w-full bg-gray-200 rounded-full h-2.5 mb-6">
@@ -830,11 +1579,9 @@ const ResumeBuilder: React.FC = () => {
                         <label htmlFor="profession" className="block text-sm font-semibold text-gray-800 mb-1">
                           Profession <span className="text-red-500">*</span>
                         </label>
-                        <input
+                        <select
                           id="profession"
-                          type="text"
-                          placeholder="e.g., Software Engineer, Marketing Manager"
-                          className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-200 bg-white hover:border-gray-300 focus:outline-none"
+                          className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-200 bg-white hover:border-gray-300 focus:outline-none"
                           value={resumeData.personalInfo.profession}
                           onChange={(e) => {
                             setResumeData(prev => ({
@@ -845,7 +1592,146 @@ const ResumeBuilder: React.FC = () => {
                               },
                             }));
                           }}
-                        />
+                        >
+                          <option value="">Select your profession</option>
+                          <optgroup label="Technology & Engineering">
+                            <option value="Software Engineer">Software Engineer</option>
+                            <option value="Full Stack Developer">Full Stack Developer</option>
+                            <option value="Frontend Developer">Frontend Developer</option>
+                            <option value="Backend Developer">Backend Developer</option>
+                            <option value="Mobile App Developer">Mobile App Developer</option>
+                            <option value="DevOps Engineer">DevOps Engineer</option>
+                            <option value="Data Scientist">Data Scientist</option>
+                            <option value="Data Analyst">Data Analyst</option>
+                            <option value="Machine Learning Engineer">Machine Learning Engineer</option>
+                            <option value="Cloud Architect">Cloud Architect</option>
+                            <option value="Cybersecurity Analyst">Cybersecurity Analyst</option>
+                            <option value="QA Engineer">QA Engineer</option>
+                            <option value="Systems Administrator">Systems Administrator</option>
+                            <option value="Network Engineer">Network Engineer</option>
+                            <option value="Database Administrator">Database Administrator</option>
+                            <option value="AI/ML Engineer">AI/ML Engineer</option>
+                            <option value="Blockchain Developer">Blockchain Developer</option>
+                            <option value="Technical Lead">Technical Lead</option>
+                            <option value="Engineering Manager">Engineering Manager</option>
+                            <option value="CTO">Chief Technology Officer (CTO)</option>
+                          </optgroup>
+                          <optgroup label="Business & Management">
+                            <option value="Product Manager">Product Manager</option>
+                            <option value="Project Manager">Project Manager</option>
+                            <option value="Business Analyst">Business Analyst</option>
+                            <option value="Operations Manager">Operations Manager</option>
+                            <option value="General Manager">General Manager</option>
+                            <option value="CEO">Chief Executive Officer (CEO)</option>
+                            <option value="COO">Chief Operating Officer (COO)</option>
+                            <option value="CFO">Chief Financial Officer (CFO)</option>
+                            <option value="Consultant">Consultant</option>
+                            <option value="Strategy Analyst">Strategy Analyst</option>
+                            <option value="Entrepreneur">Entrepreneur</option>
+                          </optgroup>
+                          <optgroup label="Marketing & Sales">
+                            <option value="Marketing Manager">Marketing Manager</option>
+                            <option value="Digital Marketing Specialist">Digital Marketing Specialist</option>
+                            <option value="SEO Specialist">SEO Specialist</option>
+                            <option value="Content Marketer">Content Marketer</option>
+                            <option value="Social Media Manager">Social Media Manager</option>
+                            <option value="Sales Manager">Sales Manager</option>
+                            <option value="Account Executive">Account Executive</option>
+                            <option value="Business Development Manager">Business Development Manager</option>
+                            <option value="Brand Manager">Brand Manager</option>
+                            <option value="CMO">Chief Marketing Officer (CMO)</option>
+                          </optgroup>
+                          <optgroup label="Design & Creative">
+                            <option value="UI/UX Designer">UI/UX Designer</option>
+                            <option value="Graphic Designer">Graphic Designer</option>
+                            <option value="Product Designer">Product Designer</option>
+                            <option value="Creative Director">Creative Director</option>
+                            <option value="Art Director">Art Director</option>
+                            <option value="Motion Designer">Motion Designer</option>
+                            <option value="Video Editor">Video Editor</option>
+                            <option value="Photographer">Photographer</option>
+                            <option value="Content Creator">Content Creator</option>
+                          </optgroup>
+                          <optgroup label="Finance & Accounting">
+                            <option value="Financial Analyst">Financial Analyst</option>
+                            <option value="Accountant">Accountant</option>
+                            <option value="Investment Banker">Investment Banker</option>
+                            <option value="Auditor">Auditor</option>
+                            <option value="Tax Consultant">Tax Consultant</option>
+                            <option value="Risk Analyst">Risk Analyst</option>
+                            <option value="Portfolio Manager">Portfolio Manager</option>
+                            <option value="Controller">Controller</option>
+                          </optgroup>
+                          <optgroup label="Human Resources">
+                            <option value="HR Manager">HR Manager</option>
+                            <option value="HR Generalist">HR Generalist</option>
+                            <option value="Recruiter">Recruiter</option>
+                            <option value="Talent Acquisition Specialist">Talent Acquisition Specialist</option>
+                            <option value="Training Coordinator">Training Coordinator</option>
+                            <option value="CHRO">Chief HR Officer (CHRO)</option>
+                          </optgroup>
+                          <optgroup label="Healthcare & Medical">
+                            <option value="Doctor/Physician">Doctor/Physician</option>
+                            <option value="Nurse">Nurse</option>
+                            <option value="Pharmacist">Pharmacist</option>
+                            <option value="Medical Researcher">Medical Researcher</option>
+                            <option value="Healthcare Administrator">Healthcare Administrator</option>
+                            <option value="Physical Therapist">Physical Therapist</option>
+                            <option value="Dentist">Dentist</option>
+                            <option value="Psychologist">Psychologist</option>
+                          </optgroup>
+                          <optgroup label="Education">
+                            <option value="Teacher">Teacher</option>
+                            <option value="Professor">Professor</option>
+                            <option value="Education Consultant">Education Consultant</option>
+                            <option value="Academic Counselor">Academic Counselor</option>
+                            <option value="Curriculum Developer">Curriculum Developer</option>
+                            <option value="School Administrator">School Administrator</option>
+                          </optgroup>
+                          <optgroup label="Legal">
+                            <option value="Lawyer/Attorney">Lawyer/Attorney</option>
+                            <option value="Legal Counsel">Legal Counsel</option>
+                            <option value="Paralegal">Paralegal</option>
+                            <option value="Compliance Officer">Compliance Officer</option>
+                            <option value="Legal Analyst">Legal Analyst</option>
+                          </optgroup>
+                          <optgroup label="Other Professions">
+                            <option value="Customer Success Manager">Customer Success Manager</option>
+                            <option value="Technical Writer">Technical Writer</option>
+                            <option value="Research Scientist">Research Scientist</option>
+                            <option value="Supply Chain Manager">Supply Chain Manager</option>
+                            <option value="Logistics Coordinator">Logistics Coordinator</option>
+                            <option value="Real Estate Agent">Real Estate Agent</option>
+                            <option value="Architect">Architect</option>
+                            <option value="Civil Engineer">Civil Engineer</option>
+                            <option value="Mechanical Engineer">Mechanical Engineer</option>
+                            <option value="Electrical Engineer">Electrical Engineer</option>
+                            <option value="Journalist">Journalist</option>
+                            <option value="Public Relations Specialist">Public Relations Specialist</option>
+                            <option value="Event Planner">Event Planner</option>
+                            <option value="Administrative Assistant">Administrative Assistant</option>
+                            <option value="Executive Assistant">Executive Assistant</option>
+                            <option value="Fresher/Entry Level">Fresher/Entry Level</option>
+                            <option value="Intern">Intern</option>
+                            <option value="Other">Other</option>
+                          </optgroup>
+                        </select>
+                        {resumeData.personalInfo.profession === 'Other' && (
+                          <input
+                            type="text"
+                            placeholder="Enter your profession"
+                            className="w-full mt-2 border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-200 bg-white hover:border-gray-300 focus:outline-none"
+                            onChange={(e) => {
+                              setResumeData(prev => ({
+                                ...prev,
+                                personalInfo: {
+                                  ...prev.personalInfo,
+                                  profession: e.target.value || 'Other',
+                                },
+                              }));
+                            }}
+                          />
+                        )}
                       </div>
                       
                       <div className="space-y-2">
@@ -1815,7 +2701,7 @@ const ResumeBuilder: React.FC = () => {
           </div>{/* FORM SECTION END */}
 
           {/* MIDDLE SECTION - Template Selection */}
-          <div className="w-full">{/* TEMPLATES SECTION START */}
+          <div className="w-full no-print">{/* TEMPLATES SECTION START */}
             <div className="text-center mb-8">
               <h2 className="text-2xl font-bold text-gray-900 mb-2">Choose Your Professional Template</h2>
               <p className="text-gray-600">Select from our carefully crafted resume templates</p>
@@ -1974,167 +2860,29 @@ const ResumeBuilder: React.FC = () => {
 
           {/* BOTTOM SECTION - Full Page Resume Preview */}
           <div className="w-full">{/* PREVIEW SECTION START */}
-            <div className="text-center mb-8">
+            <div className="text-center mb-8 no-print">
               <h2 className="text-2xl font-bold text-gray-900 mb-2">Your Resume Preview</h2>
               <p className="text-gray-600">See how your resume will look in print</p>
             </div>
             {/* Live Preview Card */}
-            <div id="resume-preview" className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden max-w-7xl mx-auto">
-                <div className="flex items-center justify-between px-6 py-4 border-b bg-gradient-to-r from-green-50 via-emerald-50 to-teal-50">
-                  <h3 className="text-lg font-bold text-gray-900 flex items-center">
-                    <div className="w-8 h-8 bg-gradient-to-r from-green-600 to-emerald-600 rounded-lg flex items-center justify-center mr-3">
-                      <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    </div>
-                    Live Preview
-                  </h3>
-                  <div className="flex gap-3">
-                    {/* Download PDF Dropdown */}
-                    <div className="relative group">
-                      <button
-                        onClick={handleDownloadPDF}
-                        disabled={isGenerating}
-                        className={[
-                          "inline-flex items-center text-sm px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-md",
-                          isGenerating 
-                            ? "bg-gray-400 text-gray-700 cursor-not-allowed" 
-                            : "bg-gradient-to-r from-blue-600 to-blue-700 text-white hover:from-blue-700 hover:to-blue-800 hover:shadow-lg"
-                        ].join(' ')}
-                        title="Download text-based PDF (can be re-imported)"
-                      >
-                        {isGenerating ? (
-                          <svg className="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
-                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                          </svg>
-                        ) : (
-                          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                          </svg>
-                        )}
-                        {isGenerating ? 'Generating...' : 'Download PDF'}
-                      </button>
-                      {/* Dropdown for styled version */}
-                      <div className="absolute left-0 mt-1 w-56 bg-white rounded-lg shadow-xl border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
-                        <button
-                          onClick={handleDownloadPDF}
-                          disabled={isGenerating}
-                          className="w-full px-4 py-2 text-left text-sm hover:bg-blue-50 rounded-t-lg flex items-center"
-                        >
-                          <svg className="w-4 h-4 mr-2 text-blue-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                          </svg>
-                          <div>
-                            <div className="font-medium text-gray-800">Text PDF</div>
-                            <div className="text-xs text-gray-500">Can be re-imported</div>
-                          </div>
-                        </button>
-                        <button
-                          onClick={handleDownloadImagePDF}
-                          disabled={isGenerating}
-                          className="w-full px-4 py-2 text-left text-sm hover:bg-purple-50 rounded-b-lg flex items-center border-t border-gray-100"
-                        >
-                          <svg className="w-4 h-4 mr-2 text-purple-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                          </svg>
-                          <div>
-                            <div className="font-medium text-gray-800">Styled PDF</div>
-                            <div className="text-xs text-gray-500">Exact template look</div>
-                          </div>
-                        </button>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => importResumeFile(setResumeData, setIsImporting)}
-                      disabled={isImporting}
-                      className={[
-                        "inline-flex items-center text-sm px-4 py-2 rounded-lg font-medium transition-all duration-200 shadow-md",
-                        isImporting
-                          ? "bg-gray-400 text-gray-700 cursor-not-allowed"
-                          : "bg-gradient-to-r from-green-600 to-green-700 text-white hover:from-green-700 hover:to-green-800 hover:shadow-lg"
-                      ].join(' ')}
-                      title="Import resume from PDF, DOC, or DOCX file"
-                    >
-                      {isImporting ? (
-                        <svg className="w-4 h-4 mr-2 animate-spin" fill="none" viewBox="0 0 24 24">
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                        </svg>
-                      ) : (
-                        <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                        </svg>
-                      )}
-                      {isImporting ? 'Importing...' : 'Import Resume'}
-                    </button>
-                    <button
-                      onClick={() => importResumeJSON(setResumeData)}
-                      className="inline-flex items-center text-sm px-4 py-2 rounded-lg bg-gradient-to-r from-purple-600 to-purple-700 text-white hover:from-purple-700 hover:to-purple-800 transition-all duration-200 shadow-md hover:shadow-lg font-medium"
-                      title="Import from JSON backup"
-                    >
-                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
-                      </svg>
-                      Import JSON
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (confirm('Clear all resume data?')) {
-                          setResumeData({
-                            personalInfo: {
-                              fullName: '',
-                              email: '',
-                              phone: '',
-                              address: '',
-                              profession: '',
-                              github: '',
-                              linkedIn: '',
-                              profileImage: '',
-                            },
-                            summary: '',
-                            experience: [],
-                            education: [],
-                            skills: [],
-                            softSkills: [],
-                            hardSkills: [],
-                            projects: [],
-                            certifications: [],
-                            hobbies: '',
-                            languages: [],
-                            socialMedia: { linkedin: '', instagram: '' },
-                          });
-                          setSoftSkillsInput('');
-                          localStorage.removeItem(LOCAL_STORAGE_KEY);
-                          toast.success('Data cleared');
-                        }
-                      }}
-                      className="inline-flex items-center text-sm px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-all duration-200 border border-gray-300 hover:border-gray-400 font-medium"
-                    >
-                      <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1-1v3M4 7h16" />
-                      </svg>
-                      Reset
-                    </button>
-                  </div>
-                </div>
-                <div className="flex justify-center py-8 bg-gray-50">
+            <div id="resume-preview" className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden max-w-7xl mx-auto print:overflow-visible print:border-none print:shadow-none print:rounded-none print:max-w-none print:w-auto">
+                <div className="flex justify-center py-8 bg-gray-50 print:bg-white print:p-0 print:block">
                   <div
                     id="resume-pdf-content"
                     ref={resumeRef}
-                    className="bg-white shadow-2xl min-h-[11in] p-16 overflow-visible"
+                    className="bg-white shadow-2xl overflow-visible printable-area print:shadow-none print:rounded-none"
                     style={{ 
                       width: '8.5in', 
                       minHeight: '11in',
                       boxShadow: '0 10px 50px rgba(0,0,0,0.15)',
-                      borderRadius: '8px'
+                      borderRadius: '8px',
+                      padding: '0'
                     }}
                   >
                     {SelectedTemplateComponent ? (
                       <SelectedTemplateComponent resumeData={renderResumeData} />
                     ) : (
-                      <div className="text-sm text-gray-500 italic">
+                      <div className="text-sm text-gray-500 italic p-8">
                         Select a template to see the preview here.
                       </div>
                     )}
@@ -2143,6 +2891,53 @@ const ResumeBuilder: React.FC = () => {
               </div>
             </div>
           </div>{/* PREVIEW SECTION END */}
+
+          {/* ATS SCORE & INTERVIEW PREP SECTION */}
+          <div className="w-full mt-12 no-print">{/* ADVANCED FEATURES SECTION START */}
+            <div className="text-center mb-8">
+              <h2 className="text-2xl font-bold text-gray-900 mb-2">Advanced Resume Tools</h2>
+              <p className="text-gray-600">Optimize your resume and prepare for interviews</p>
+            </div>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-7xl mx-auto">
+              {/* ATS Score Card */}
+              <ATSScoreCard 
+                resumeData={resumeData}
+                isScoreUnlocked={isATSScoreUnlocked}
+                onUnlock={handleUnlockATSScore}
+                isLoading={isATSAdLoading}
+              />
+              
+              {/* Interview Prep Card */}
+              <InterviewPrepCard
+                resumeData={resumeData}
+                isUnlocked={isInterviewPrepUnlocked}
+                onUnlock={handleUnlockInterviewPrep}
+                isLoading={isInterviewAdLoading}
+              />
+            </div>
+            
+            {/* Features Info */}
+            <div className="mt-8 max-w-4xl mx-auto">
+              <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 rounded-2xl p-6 border border-blue-100">
+                <div className="flex items-start">
+                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                    <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold text-gray-800 mb-1">Free Premium Features</h4>
+                    <p className="text-sm text-gray-600">
+                      All our advanced features are completely free! Just watch a short ad to unlock ATS Score analysis 
+                      and personalized interview prep questions. This helps us keep the service free for everyone.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>{/* ADVANCED FEATURES SECTION END */}
+
         </div>{/* MAIN CONTAINER END */}
       </main>
     </div>

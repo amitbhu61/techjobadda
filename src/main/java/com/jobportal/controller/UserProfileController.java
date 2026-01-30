@@ -29,9 +29,6 @@ public class UserProfileController {
     private ReferralRequestRepository referralRequestRepository;
     
     @Autowired
-    private CandidateRepository candidateRepository;
-    
-    @Autowired
     private JobPostingRepository jobPostingRepository;
 
     /**

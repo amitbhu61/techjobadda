@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import CareerLiftLogo from './CareerLiftLogo';
 
 interface User {
   id: number;
@@ -73,25 +74,8 @@ export default function Header() {
       <div className="max-w-7xl mx-auto px-4 lg:px-6">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center space-x-3 group">
-            <div className="w-10 h-10 rounded-xl overflow-hidden shadow-lg group-hover:shadow-xl transition-all duration-300 group-hover:scale-105">
-              <img 
-                src="/components/techjobadda.png" 
-                alt="Tech Job Adda Logo" 
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  // Fallback to letter if image fails to load
-                  e.currentTarget.style.display = 'none';
-                  const parent = e.currentTarget.parentElement;
-                  if (parent) {
-                    parent.innerHTML = '<span class="text-white font-bold text-xl bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl w-10 h-10 flex items-center justify-center">T</span>';
-                  }
-                }}
-              />
-            </div>
-            <span className="text-2xl font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
-              Tech Job Adda
-            </span>
+          <Link to="/" className="group hover:opacity-90 transition-opacity duration-200">
+            <CareerLiftLogo variant="horizontal" size="md" mode="light" />
           </Link>
 
           {/* Desktop Navigation */}
@@ -100,8 +84,8 @@ export default function Header() {
               to="/"
               className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                 isActive('/') 
-                  ? 'text-blue-600 bg-blue-50 shadow-md' 
-                  : 'text-gray-700 hover:text-blue-600 hover:bg-gray-50'
+                  ? 'text-indigo-600 bg-indigo-50 shadow-md' 
+                  : 'text-gray-700 hover:text-indigo-600 hover:bg-gray-50'
               }`}
             >
               <span className="relative z-10">Home</span>

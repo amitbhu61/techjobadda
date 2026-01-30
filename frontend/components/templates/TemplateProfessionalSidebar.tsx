@@ -59,7 +59,6 @@ const TemplateProfessionalSidebar = forwardRef<HTMLDivElement, TemplateProps>(
     const pageStyle: React.CSSProperties = {
       width: '8.5in',
       minHeight: '11in',
-      maxHeight: '11in',
       display: 'flex',
       background: mainBg,
       fontFamily: 'Calibri, "Segoe UI", Arial, sans-serif',
@@ -69,7 +68,7 @@ const TemplateProfessionalSidebar = forwardRef<HTMLDivElement, TemplateProps>(
       boxSizing: 'border-box',
       printColorAdjust: 'exact',
       WebkitPrintColorAdjust: 'exact',
-      overflow: 'hidden',
+      overflow: 'visible',
       position: 'relative'
     };
 
@@ -292,9 +291,8 @@ const TemplateProfessionalSidebar = forwardRef<HTMLDivElement, TemplateProps>(
           @media print {
             .resume-page {
               width: 8.5in !important;
-              height: 11in !important;
-              max-height: 11in !important;
-              overflow: hidden !important;
+              min-height: 11in !important;
+              overflow: visible !important;
               page-break-after: always;
             }
             section { page-break-inside: avoid !important; }

@@ -43,7 +43,6 @@ const TemplateMetro = forwardRef<HTMLDivElement, TemplateProps>(function Templat
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
-    maxHeight: '11in',
     padding: '0.5in 0.55in',
     background: '#ffffff',
     fontFamily: '"Nunito Sans", "Segoe UI", Arial, sans-serif',
@@ -51,7 +50,7 @@ const TemplateMetro = forwardRef<HTMLDivElement, TemplateProps>(function Templat
     color: textDark,
     lineHeight: 1.55,
     boxSizing: 'border-box',
-    overflow: 'hidden',
+    overflow: 'visible',
     position: 'relative'
   };
 
@@ -179,9 +178,8 @@ const TemplateMetro = forwardRef<HTMLDivElement, TemplateProps>(function Templat
         @media print {
           .resume-page {
             width: 8.5in !important;
-            height: 11in !important;
-            max-height: 11in !important;
-            overflow: hidden !important;
+            min-height: 11in !important;
+            overflow: visible !important;
             page-break-after: always;
           }
           section { page-break-inside: avoid !important; }
@@ -326,6 +324,19 @@ const TemplateMetro = forwardRef<HTMLDivElement, TemplateProps>(function Templat
                   {project.technologies && (
                     <div style={{ fontSize: '8.5pt', color: primaryColor }}>{project.technologies}</div>
                   )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Languages */}
+          {resumeData.languages?.length > 0 && (
+            <div style={{ ...card, marginTop: '14px' }}>
+              <h2 style={sectionTitle}>Languages</h2>
+              {resumeData.languages.map((lang, i) => (
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                  <span style={{ fontSize: '9pt', color: textDark }}>{lang.name}</span>
+                  {lang.proficiency && <span style={{ fontSize: '8.5pt', color: textMuted }}>{lang.proficiency}</span>}
                 </div>
               ))}
             </div>

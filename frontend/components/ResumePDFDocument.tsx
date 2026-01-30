@@ -19,26 +19,27 @@ Font.register({
   ],
 });
 
-// PDF Styles
+// PDF Styles - Brighter and lighter colors
 const styles = StyleSheet.create({
   page: {
     padding: 40,
-    paddingBottom: 60, // Extra bottom padding to prevent cutoff
+    paddingBottom: 60,
     fontFamily: 'Open Sans',
     fontSize: 10,
     lineHeight: 1.4,
-    color: '#333333',
+    color: '#3d4852',
+    backgroundColor: '#fefefe',
   },
   header: {
     marginBottom: 20,
     borderBottomWidth: 2,
-    borderBottomColor: '#2563eb',
+    borderBottomColor: '#4a90d9',
     paddingBottom: 15,
   },
   name: {
     fontSize: 24,
     fontWeight: 'bold',
-    color: '#1e3a5f',
+    color: '#2c5282',
     marginBottom: 8,
   },
   contactRow: {
@@ -49,11 +50,11 @@ const styles = StyleSheet.create({
   },
   contactItem: {
     fontSize: 9,
-    color: '#666666',
+    color: '#718096',
   },
   contactLink: {
     fontSize: 9,
-    color: '#2563eb',
+    color: '#4a90d9',
     textDecoration: 'none',
   },
   section: {
@@ -62,9 +63,9 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 12,
     fontWeight: 'bold',
-    color: '#1e3a5f',
+    color: '#2c5282',
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    borderBottomColor: '#e8edf4',
     paddingBottom: 4,
     marginBottom: 8,
     textTransform: 'uppercase',
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
   },
   summaryText: {
     fontSize: 10,
-    color: '#4b5563',
+    color: '#4a5568',
     lineHeight: 1.5,
   },
   experienceItem: {
@@ -86,20 +87,20 @@ const styles = StyleSheet.create({
   jobTitle: {
     fontSize: 11,
     fontWeight: 'bold',
-    color: '#1f2937',
+    color: '#2d3748',
   },
   dateRange: {
     fontSize: 9,
-    color: '#6b7280',
+    color: '#718096',
   },
   company: {
     fontSize: 10,
-    color: '#4b5563',
+    color: '#4a5568',
     marginBottom: 4,
   },
   description: {
     fontSize: 9,
-    color: '#4b5563',
+    color: '#4a5568',
     lineHeight: 1.5,
   },
   bulletPoint: {
@@ -109,12 +110,12 @@ const styles = StyleSheet.create({
   bullet: {
     width: 10,
     fontSize: 9,
-    color: '#6b7280',
+    color: '#718096',
   },
   bulletText: {
     flex: 1,
     fontSize: 9,
-    color: '#4b5563',
+    color: '#4a5568',
   },
   educationItem: {
     marginBottom: 10,
@@ -122,11 +123,11 @@ const styles = StyleSheet.create({
   degree: {
     fontSize: 11,
     fontWeight: 'bold',
-    color: '#1f2937',
+    color: '#2d3748',
   },
   institution: {
     fontSize: 10,
-    color: '#4b5563',
+    color: '#4a5568',
   },
   skillsContainer: {
     flexDirection: 'row',
@@ -134,7 +135,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   skillChip: {
-    backgroundColor: '#eff6ff',
+    backgroundColor: '#e6f2ff',
     paddingVertical: 3,
     paddingHorizontal: 8,
     borderRadius: 4,

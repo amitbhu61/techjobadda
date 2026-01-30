@@ -42,7 +42,6 @@ const TemplateTimeline = forwardRef<HTMLDivElement, TemplateProps>(function Temp
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
-    maxHeight: '11in',
     padding: '0.5in 0.6in',
     background: '#ffffff',
     fontFamily: '"Inter", "Segoe UI", Arial, sans-serif',
@@ -50,7 +49,7 @@ const TemplateTimeline = forwardRef<HTMLDivElement, TemplateProps>(function Temp
     color: textDark,
     lineHeight: 1.55,
     boxSizing: 'border-box',
-    overflow: 'hidden',
+    overflow: 'visible',
     position: 'relative'
   };
 
@@ -163,9 +162,8 @@ const TemplateTimeline = forwardRef<HTMLDivElement, TemplateProps>(function Temp
         @media print {
           .resume-page {
             width: 8.5in !important;
-            height: 11in !important;
-            max-height: 11in !important;
-            overflow: hidden !important;
+            min-height: 11in !important;
+            overflow: visible !important;
             page-break-after: always;
           }
           section { page-break-inside: avoid !important; }
@@ -316,6 +314,26 @@ const TemplateTimeline = forwardRef<HTMLDivElement, TemplateProps>(function Temp
                   {project.technologies && (
                     <div style={{ fontSize: '8.5pt', color: primaryColor }}>{project.technologies}</div>
                   )}
+                </div>
+              ))}
+            </section>
+          )}
+
+          {/* Languages */}
+          {resumeData.languages?.length > 0 && (
+            <section style={sectionStyle}>
+              <h2 style={sectionTitleStyle}>
+                <span style={sectionIcon}>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0014.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/>
+                  </svg>
+                </span>
+                Languages
+              </h2>
+              {resumeData.languages.map((lang, i) => (
+                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                  <span style={{ fontSize: '9.5pt', color: darkColor }}>{lang.name}</span>
+                  {lang.proficiency && <span style={{ fontSize: '8.5pt', color: textMuted }}>{lang.proficiency}</span>}
                 </div>
               ))}
             </section>

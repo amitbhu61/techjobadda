@@ -62,11 +62,7 @@ function App() {
           />
           <Route 
             path="/resume-builder" 
-            element={
-              <ProtectedRoute>
-                <ResumeBuilder />
-              </ProtectedRoute>
-            } 
+            element={<ResumeBuilder />}
           />
           <Route 
             path="/admin" 

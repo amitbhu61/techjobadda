@@ -199,22 +199,136 @@ select:focus {
   transition: all 0.2s ease-in-out;
 }
 
-/* Print styles for resume */
+/* Print styles for resume - ONLY print the resume, hide everything else */
 @media print {
-  body {
-    font-size: 12pt;
-    line-height: 1.4;
+  /* Page setup */
+  @page {
+    size: letter;
+    margin: 0.5in;
   }
+
+  /* Reset body and html */
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* STEP 1: Hide everything first using visibility */
+  body * {
+    visibility: hidden !important;
+  }
+
+  /* STEP 2: Show only printable area and resume page with all their descendants */
+  .printable-area,
+  .printable-area *,
+  .resume-page,
+  .resume-page * {
+    visibility: visible !important;
+  }
+
+  /* STEP 3: Position printable area correctly */
+  .printable-area {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 8.5in !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+
+  /* STEP 4: Style resume page content */
+  .resume-page {
+    display: block !important;
+    visibility: visible !important;
+    width: 100% !important;
+    max-width: 8in !important;
+    min-height: 10.5in !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0.5in !important;
+    background: white !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Ensure all content elements display properly */
+  .printable-area *,
+  .resume-page * {
+    max-height: none !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Block elements */
+  .printable-area div,
+  .printable-area p,
+  .printable-area h1, .printable-area h2, .printable-area h3, .printable-area h4, .printable-area h5, .printable-area h6,
+  .printable-area ul, .printable-area ol, .printable-area li,
+  .printable-area section, .printable-area article, .printable-area header, .printable-area main, .printable-area footer,
+  .resume-page div,
+  .resume-page p,
+  .resume-page h1, .resume-page h2, .resume-page h3, .resume-page h4, .resume-page h5, .resume-page h6,
+  .resume-page ul, .resume-page ol, .resume-page li,
+  .resume-page section, .resume-page article, .resume-page header, .resume-page main, .resume-page footer {
+    display: block !important;
+    visibility: visible !important;
+  }
+
+  /* Inline elements */
+  .printable-area span,
+  .printable-area strong, .printable-area em, .printable-area a, .printable-area small, .printable-area code,
+  .resume-page span,
+  .resume-page strong, .resume-page em, .resume-page a, .resume-page small, .resume-page code {
+    display: inline !important;
+    visibility: visible !important;
+  }
+
+  /* Layout utilities */
+  .printable-area .flex,
+  .resume-page .flex { display: flex !important; visibility: visible !important; }
   
-  .no-print {
+  .printable-area .grid,
+  .resume-page .grid { display: grid !important; visibility: visible !important; }
+  
+  .printable-area .inline-flex,
+  .resume-page .inline-flex { display: inline-flex !important; visibility: visible !important; }
+  
+  .printable-area .inline-block,
+  .resume-page .inline-block { display: inline-block !important; visibility: visible !important; }
+  
+  .printable-area .block,
+  .resume-page .block { display: block !important; visibility: visible !important; }
+  
+  .printable-area .inline,
+  .resume-page .inline { display: inline !important; visibility: visible !important; }
+
+  /* Images */
+  .printable-area img,
+  .printable-area svg,
+  .resume-page img,
+  .resume-page svg {
+    display: block !important;
+    visibility: visible !important;
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  /* Hide buttons and interactive elements explicitly */
+  button, input, select, textarea, form, .no-print {
     display: none !important;
-  }
-  
-  .page-break {
-    page-break-before: always;
-  }
-  
-  .avoid-break {
-    page-break-inside: avoid;
+    visibility: hidden !important;
   }
 }

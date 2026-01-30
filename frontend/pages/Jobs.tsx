@@ -40,7 +40,7 @@ export default function Jobs() {
   const [showFilters, setShowFilters] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalJobs, setTotalJobs] = useState(0);
-  const jobsPerPage = 12;
+  const jobsPerPage = 15;
 
   useEffect(() => {
     fetchJobs();
@@ -62,10 +62,13 @@ export default function Jobs() {
       queryParams.append('limit', jobsPerPage.toString());
 
       const response = await API.get(`/jobs?${queryParams.toString()}`);
-      setJobs(response.data || []);
-      setTotalJobs(response.data?.length || 0);
+      // Ensure jobs is always an array
+      const jobsData = Array.isArray(response.data) ? response.data : (response.data?.jobs || []);
+      setJobs(jobsData);
+      setTotalJobs(jobsData.length || 0);
     } catch (err) {
       setError('Failed to load jobs');
+      setJobs([]); // Ensure jobs is empty array on error
       console.error('Error fetching jobs:', err);
     } finally {
       setLoading(false);
@@ -95,10 +98,13 @@ export default function Jobs() {
 
       const userData = JSON.parse(userDataStr);
       const response = await API.get(`/user/profile/${userData.id}`);
-      const saved = new Set<number>(response.data.savedJobs.map((s: any) => Number(s.job.id)));
+      // Ensure savedJobs is an array before mapping
+      const savedJobsData = response.data?.savedJobs || [];
+      const saved = new Set<number>(Array.isArray(savedJobsData) ? savedJobsData.map((s: any) => Number(s.job.id)) : []);
       setSavedJobs(saved);
     } catch (err) {
       console.error('Error fetching saved jobs:', err);
+      setSavedJobs(new Set()); // Set empty set on error
     }
   };
 
@@ -173,11 +179,11 @@ export default function Jobs() {
     <>
       {/* SEO Meta Tags */}
       <div style={{ display: 'none' }}>
-        <title>Find Your Dream Job - Tech Job Adda | {totalJobs} Jobs Available</title>
-        <meta name="description" content="Discover thousands of job opportunities from top companies. Search by location, industry, and job type. Find full-time, part-time, contract, and internship positions." />
+        <title>Find Your Dream Career - careerLift | {totalJobs} Opportunities Available</title>
+        <meta name="description" content="Discover thousands of career opportunities from top companies. Search by location, industry, and job type. Find full-time, part-time, contract, and internship positions." />
         <meta name="keywords" content="jobs, careers, employment, hiring, job search, remote work, full time, part time, contract, internship" />
-        <meta property="og:title" content="Find Your Dream Job - Tech Job Adda" />
-        <meta property="og:description" content="Discover thousands of job opportunities from top companies." />
+        <meta property="og:title" content="Find Your Dream Career - careerLift" />
+        <meta property="og:description" content="Discover thousands of career opportunities from top companies." />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="/jobs" />
       </div>
@@ -248,7 +254,7 @@ export default function Jobs() {
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <h2 className="text-xl font-bold text-gray-900">
-                    {totalJobs} Jobs Found
+                    {totalJobs} Jobs, Click on next to explore more job
                   </h2>
                   <button
                     onClick={() => setShowFilters(!showFilters)}

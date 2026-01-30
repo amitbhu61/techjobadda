@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import CareerLiftLogo from './CareerLiftLogo';
 
 export default function Footer() {
   return (
@@ -12,29 +13,12 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 lg:gap-8">
           {/* Company Info */}
           <div className="lg:col-span-2">
-            <div className="flex items-center space-x-3 mb-6">
-              <div className="w-12 h-12 rounded-xl overflow-hidden shadow-2xl">
-                <img 
-                  src="/components/techjobadda.png" 
-                  alt="Tech Job Adda Logo" 
-                  className="w-full h-full object-cover"
-                  onError={(e) => {
-                    // Fallback to letter if image fails to load
-                    e.currentTarget.style.display = 'none';
-                    const parent = e.currentTarget.parentElement;
-                    if (parent) {
-                      parent.innerHTML = '<span class="text-white font-bold text-2xl bg-gradient-to-br from-blue-500 to-blue-600 rounded-xl w-12 h-12 flex items-center justify-center">T</span>';
-                    }
-                  }}
-                />
-              </div>
-              <span className="text-2xl font-bold bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
-                Tech Job Adda
-              </span>
+            <div className="mb-6">
+              <CareerLiftLogo variant="stacked" size="md" mode="dark" />
             </div>
             <p className="text-gray-300 mb-6 max-w-md leading-relaxed">
-              Your trusted tech career partner. Connect with innovative tech companies 
-              and discover cutting-edge opportunities that match your skills and aspirations.
+              Lift your career higher. Connect with innovative companies 
+              and discover opportunities that match your skills and aspirations.
             </p>
             <div className="flex space-x-5">
               {/* Telegram Link */}
@@ -86,7 +70,7 @@ export default function Footer() {
           {/* Quick Links */}
           <div>
             <h3 className="text-lg font-semibold mb-6 text-white flex items-center">
-              <div className="w-1 h-6 bg-gradient-to-b from-blue-400 to-blue-600 rounded-full mr-3"></div>
+              <div className="w-1 h-6 bg-gradient-to-b from-indigo-400 to-blue-600 rounded-full mr-3"></div>
               Quick Links
             </h3>
             <ul className="space-y-4">
@@ -95,7 +79,7 @@ export default function Footer() {
                   to="/jobs" 
                   className="group flex items-center text-gray-300 hover:text-white transition-all duration-200"
                 >
-                  <svg className="w-4 h-4 mr-2 text-blue-400 group-hover:text-blue-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 mr-2 text-indigo-400 group-hover:text-indigo-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                   Browse Jobs
@@ -106,7 +90,7 @@ export default function Footer() {
                   to="/resume-builder" 
                   className="group flex items-center text-gray-300 hover:text-white transition-all duration-200"
                 >
-                  <svg className="w-4 h-4 mr-2 text-blue-400 group-hover:text-blue-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 mr-2 text-indigo-400 group-hover:text-indigo-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                   Resume Builder
@@ -117,7 +101,7 @@ export default function Footer() {
                   to="/career-advice" 
                   className="group flex items-center text-gray-300 hover:text-white transition-all duration-200"
                 >
-                  <svg className="w-4 h-4 mr-2 text-blue-400 group-hover:text-blue-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-4 h-4 mr-2 text-indigo-400 group-hover:text-indigo-300 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
                   </svg>
                   Career Advice
@@ -203,9 +187,9 @@ export default function Footer() {
               <input
                 type="email"
                 placeholder="Enter your email"
-                className="flex-1 px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all duration-200"
+                className="flex-1 px-4 py-3 bg-gray-800 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-all duration-200"
               />
-              <button className="px-6 py-3 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-medium rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all duration-200 shadow-lg hover:shadow-xl btn-hover-lift">
+              <button className="px-6 py-3 bg-gradient-to-r from-indigo-600 to-blue-600 text-white font-medium rounded-lg hover:from-indigo-700 hover:to-blue-700 transition-all duration-200 shadow-lg hover:shadow-xl btn-hover-lift">
                 Subscribe
               </button>
             </div>
@@ -218,7 +202,7 @@ export default function Footer() {
             <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 0c-6.627 0-12 5.373-12 12 0 6.627 5.373 12 12 12s12-5.373 12-12c0-6.627-5.373-12-12-12zm-1.25 17.292l-4.5-4.364 1.857-1.858 2.643 2.506 5.643-5.784 1.857 1.858-7.5 7.642z"/>
             </svg>
-            © 2025 Tech Job Adda. All rights reserved. Made with ❤️ for job seekers.
+            © 2025 careerLift. All rights reserved. Lift your career higher.
           </p>
           <div className="flex items-center space-x-6 mt-4 md:mt-0">
             <Link 

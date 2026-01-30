@@ -41,7 +41,6 @@ const TemplateSplitAccent = forwardRef<HTMLDivElement, TemplateProps>(function T
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
-    maxHeight: '11in',
     padding: 0,
     background: '#ffffff',
     fontFamily: '"Poppins", "Segoe UI", Arial, sans-serif',
@@ -49,7 +48,7 @@ const TemplateSplitAccent = forwardRef<HTMLDivElement, TemplateProps>(function T
     color: darkText,
     lineHeight: 1.5,
     boxSizing: 'border-box',
-    overflow: 'hidden',
+    overflow: 'visible',
     position: 'relative'
   };
 
@@ -172,9 +171,8 @@ const TemplateSplitAccent = forwardRef<HTMLDivElement, TemplateProps>(function T
         @media print {
           .resume-page {
             width: 8.5in !important;
-            height: 11in !important;
-            max-height: 11in !important;
-            overflow: hidden !important;
+            min-height: 11in !important;
+            overflow: visible !important;
             page-break-after: always;
           }
           section { page-break-inside: avoid !important; }
@@ -315,6 +313,19 @@ const TemplateSplitAccent = forwardRef<HTMLDivElement, TemplateProps>(function T
                         {project.technologies}
                       </div>
                     )}
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {/* Languages */}
+            {resumeData.languages?.length > 0 && (
+              <section style={section}>
+                <h2 style={sectionTitle}>Languages</h2>
+                {resumeData.languages.map((lang, i) => (
+                  <div key={i} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                    <span style={{ fontSize: '9.5pt', color: darkText }}>{lang.name}</span>
+                    {lang.proficiency && <span style={{ fontSize: '8.5pt', color: mutedText }}>{lang.proficiency}</span>}
                   </div>
                 ))}
               </section>

@@ -50,7 +50,6 @@ const TemplateSingleColumnPro = forwardRef<HTMLDivElement, TemplateProps>(functi
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
-    maxHeight: '11in',
     padding: '0.5in 0.6in',
     boxSizing: 'border-box',
     fontFamily: FONT,
@@ -60,7 +59,7 @@ const TemplateSingleColumnPro = forwardRef<HTMLDivElement, TemplateProps>(functi
     lineHeight: 1.4,
     printColorAdjust: 'exact',
     WebkitPrintColorAdjust: 'exact',
-    overflow: 'hidden',
+    overflow: 'visible',
     position: 'relative',
   };
 
@@ -207,9 +206,8 @@ const TemplateSingleColumnPro = forwardRef<HTMLDivElement, TemplateProps>(functi
         @media print {
           .resume-page {
             width: 8.5in !important;
-            height: 11in !important;
-            max-height: 11in !important;
-            overflow: hidden !important;
+            min-height: 11in !important;
+            overflow: visible !important;
             page-break-after: always;
             break-after: page;
           }
@@ -356,6 +354,21 @@ const TemplateSingleColumnPro = forwardRef<HTMLDivElement, TemplateProps>(functi
               )}
             </div>
           ))}
+        </section>
+      )}
+
+      {/* LANGUAGES */}
+      {(resumeData.languages || []).length > 0 && (
+        <section style={section} className="resume-section">
+          <h2 style={sectionHeading}>Languages</h2>
+          <hr style={divider} />
+          <p style={{ ...para, wordBreak: 'break-word' }}>
+            {(resumeData.languages || []).map((l, i) => (
+              <span key={i}>
+                {l.name}{l.proficiency && ` (${l.proficiency})`}{i < resumeData.languages.length - 1 ? ', ' : ''}
+              </span>
+            ))}
+          </p>
         </section>
       )}
     </div>

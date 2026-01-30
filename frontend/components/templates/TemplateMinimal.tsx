@@ -47,15 +47,14 @@ const TemplateMinimal = forwardRef<HTMLDivElement, TemplateProps>(function Templ
   const minimalPageStyle: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
-    maxHeight: '11in',
-    background: '#fff',
+    background: '#fefefe',
     padding: '0.6in',
     fontFamily: '"Roboto", Helvetica, Arial, sans-serif',
     fontSize: '11pt',
     lineHeight: 1.6,
-    color: '#222',
+    color: '#374151',
     boxSizing: 'border-box',
-    overflow: 'hidden',
+    overflow: 'visible',
     position: 'relative'
   };
 
@@ -63,7 +62,7 @@ const TemplateMinimal = forwardRef<HTMLDivElement, TemplateProps>(function Templ
     margin: '0 0 8px 0',
     fontSize: '30pt',
     fontWeight: 700,
-    color: '#111',
+    color: '#2c5282',
     letterSpacing: '0.5px'
   };
 
@@ -72,13 +71,13 @@ const TemplateMinimal = forwardRef<HTMLDivElement, TemplateProps>(function Templ
     fontWeight: 300,
     fontSize: '13.5pt',
     fontStyle: 'italic',
-    color: '#555'
+    color: '#6b7280'
   };
 
   const minimalHeaderMeta: React.CSSProperties = {
     fontSize: '13.5pt',
-    color: '#666',
-    borderBottom: '1px solid #E2E2E2',
+    color: '#718096',
+    borderBottom: '1px solid #E5E7EB',
     paddingBottom: '8px',
     marginBottom: '24px'
   };
@@ -86,9 +85,9 @@ const TemplateMinimal = forwardRef<HTMLDivElement, TemplateProps>(function Templ
   const minimalSectionTitle: React.CSSProperties = {
     fontSize: '13.9pt',
     fontWeight: 600,
-    color: '#0052cc',
+    color: '#4a90d9',
     margin: '12px 0 12px',
-    borderBottom: '1px solid #ccc',
+    borderBottom: '1px solid #d1d5db',
     paddingBottom: '2px', 
     letterSpacing: '1px',
     textTransform: 'uppercase'
@@ -127,9 +126,8 @@ const TemplateMinimal = forwardRef<HTMLDivElement, TemplateProps>(function Templ
         @media print {
           .resume-page {
             width: 8.5in !important;
-            height: 11in !important;
-            max-height: 11in !important;
-            overflow: hidden !important;
+            min-height: 11in !important;
+            overflow: visible !important;
             page-break-after: always;
           }
           section {

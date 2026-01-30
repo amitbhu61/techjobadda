@@ -26,24 +26,25 @@ export const itemBreakStyle: React.CSSProperties = {
 export const pageStyle: React.CSSProperties = {
   width: '8.5in',         // Standard letter width
   minHeight: '11in',      // Standard letter height
-  maxHeight: '11in',      // Prevent content overflow
+  // No maxHeight - allow content to expand naturally
   margin: '0 auto',       // Centers the content in the page
   paddingTop: '0.5in',    // Equal padding on all sides
   paddingBottom: '0.5in',
   paddingLeft: '0.6in',
   paddingRight: '0.6in',
-  background: '#FFFFFF',
+  background: '#f4f4f4', // Light background for better contrast
   boxSizing: 'border-box',
   position: 'relative' as 'relative',
 
   // Typography
-  fontFamily: baseFontStack,
+  
+  fontFamily: `${baseFontStack}, Roboto, sans-serif`,
   fontSize: '11pt',
   lineHeight: 1.5,
-  color: '#262626',
+  color: '#374151',
 
   // Print and layout adjustments
-  overflow: 'hidden',
+  overflow: 'visible',
   wordWrap: 'break-word',
   printColorAdjust: 'exact',
   WebkitPrintColorAdjust: 'exact',
@@ -60,7 +61,7 @@ export const headerNameStyle: React.CSSProperties = {
   fontWeight: 600,
   letterSpacing: '0.5px',
   lineHeight: 1.1,
-  color: '#1A1A1A',
+  color: '#2c5282',
   textAlign: 'center' as 'center',
   textTransform: 'none' as 'none',
   fontFamily: baseFontStack,
@@ -71,7 +72,7 @@ export const headerRoleStyle: React.CSSProperties = {
   fontWeight: 500,
   fontSize: '12pt',
   lineHeight: 1.3,
-  color: '#000000',
+  color: '#4a5568',
   textAlign: 'center' as 'center',
   fontFamily: baseFontStack,
 };
@@ -80,7 +81,7 @@ export const headerMetaStyle: React.CSSProperties = {
   fontSize: '10.5pt',
   margin: '0 0 20px 0',
   lineHeight: 1.3,
-  color: '#000000',
+  color: '#4a5568',
   textAlign: 'center' as 'center',
   fontFamily: baseFontStack,
 };
@@ -135,11 +136,11 @@ export const sectionTitleStyle: React.CSSProperties = {
   fontWeight: 'bold',
   margin: '20px 0 8px 0',
   paddingBottom: '8px',
-  borderBottom: '1.30pt solid #444444',
+  borderBottom: '1.30pt solid #6b7280',
   letterSpacing: '0.5px',
   lineHeight: 1.1,
   fontFamily: baseFontStack,
-  color: '#000000',
+  color: '#2c5282',
   textTransform: 'none' as 'none',
 };
 
@@ -156,7 +157,7 @@ export const jobTitleStyle: React.CSSProperties = {
   fontSize: '13pt',
   fontWeight: 'bold',
   margin: '0 0 4px 0',
-  color: '#000000',
+  color: '#374151',
   fontFamily: baseFontStack,
   textTransform: 'none' as 'none',
 };
@@ -165,7 +166,7 @@ export const companyStyle: React.CSSProperties = {
   fontSize: '11pt',
   fontWeight: 400,
   margin: '0 0 4px 0',
-  color: '#000000',
+  color: '#4a5568',
   fontFamily: baseFontStack,
   fontStyle: 'italic' as 'italic',
 };
@@ -173,7 +174,7 @@ export const companyStyle: React.CSSProperties = {
 export const dateLocationStyle: React.CSSProperties = {
   fontSize: '10pt',
   margin: '0 0 12px 0',
-  color: '#666666',
+  color: '#718096',
   fontStyle: 'normal' as 'normal',
   fontFamily: baseFontStack,
   fontWeight: 500,
@@ -192,7 +193,7 @@ export const degreeStyle: React.CSSProperties = {
   fontSize: '12pt',
   fontWeight: 'bold',
   margin: '0 0 4px 0',
-  color: '#000000',
+  color: '#374151',
   fontFamily: baseFontStack,
 };
 
@@ -200,7 +201,7 @@ export const institutionStyle: React.CSSProperties = {
   fontSize: '11pt',
   fontWeight: 600,
   margin: '0 0 4px 0',
-  color: '#333333',
+  color: '#4a5568',
   fontFamily: baseFontStack,
   fontStyle: 'italic' as 'italic',
 };

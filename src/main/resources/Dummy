@@ -1,0 +1,80 @@
+spring.application.name=techjobadda
+
+# Server Configuration
+server.port=${PORT:8085}
+
+# ===========================================
+# PostgreSQL Configuration (Local Development)
+# ===========================================
+spring.datasource.url=${DATABASE_URL:jdbc:postgresql://localhost:5432/jobportal_db}
+spring.datasource.driverClassName=org.postgresql.Driver
+spring.datasource.username=${DATABASE_USERNAME:postgres}
+spring.datasource.password=ServerspgPassword123
+
+# JPA Configuration
+spring.jpa.database-platform=org.hibernate.dialect.PostgreSQLDialect
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+spring.jpa.properties.hibernate.format_sql=true
+spring.jpa.properties.hibernate.jdbc.lob.non_contextual_creation=true
+
+# Connection Pool Settings
+spring.datasource.hikari.connection-timeout=20000
+spring.datasource.hikari.maximum-pool-size=10
+
+# ===========================================
+# H2 Console (Disabled for PostgreSQL)
+# ===========================================
+#spring.h2.console.enabled=false
+#spring.h2.console.path=/h2-console
+
+# CORS Configuration
+spring.web.cors.allowed-origins=http://localhost:3000,http://localhost:5173
+spring.web.cors.allowed-methods=GET,POST,PUT,DELETE,OPTIONS
+spring.web.cors.allowed-headers=*
+spring.web.cors.allow-credentials=true
+
+# ===========================================
+# Static Resources (React Frontend)
+# ===========================================
+# Serve React from /static folder
+spring.web.resources.static-locations=classpath:/static/
+spring.mvc.static-path-pattern=/**
+
+
+
+# Firebase Admin SDK (optional; set the path to your service account file)
+firebase.service-account-key=${FIREBASE_KEY_PATH:}
+firebase.project-id=${FIREBASE_PROJECT_ID:}
+
+# Jackson Configuration (Fix LocalDate/LocalDateTime serialization)
+spring.jackson.serialization.write-dates-as-timestamps=false
+spring.jackson.date-format=yyyy-MM-dd HH:mm:ss
+spring.jackson.time-zone=UTC
+
+# Logging
+logging.level.com.jobportal=DEBUG
+
+# AI Configuration (Groq - FREE & Fast)
+groq.api.key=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
+groq.api.url=https://api.groq.com/openai/v1/chat/completions
+groq.model=llama-3.3-70b-versatile
+
+# Legacy Gemini Config (backup)
+gemini.api.key=AIzaSyBYH-lD-9L63Uv_P_BiNb2pbs6m4db4dPI
+gemini.api.url=https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent
+
+
+# Demo Mode Configuration
+# Set to true for demo mode (uses mock AI processing instead of real AI API)
+# Set to false for production mode (uses real AI API)
+app.demo-mode=false
+
+# Web Scraping Configuration
+web.scraping.timeout=10000
+web.scraping.user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
+
+# File Upload Configuration
+spring.servlet.multipart.enabled=true
+spring.servlet.multipart.max-file-size=10MB
+spring.servlet.multipart.max-request-size=10MB

@@ -33,18 +33,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (firebaseUser) => {
       setUser(firebaseUser);
-      
-      if (firebaseUser) {
-        // Sync with localStorage for backend API compatibility
-        localStorage.setItem('firebaseUser', JSON.stringify({
-          uid: firebaseUser.uid,
-          email: firebaseUser.email,
-          displayName: firebaseUser.displayName
-        }));
-      } else {
-        localStorage.removeItem('firebaseUser');
-      }
-      
       setLoading(false);
     });
 
@@ -92,10 +80,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     setError(null);
-    await firebaseSignOut(auth);
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('firebaseUser');
+    // Immediately dispatch logout event BEFORE anything else
+    try {
+      window.dispatchEvent(new Event('userLoggedOut'));
+    } catch (e) {}
+
+    // Clear user from React state immediately
+    setUser(null);
+    
+    try {
+      // Sign out from Firebase
+      await firebaseSignOut(auth);
+      
+      // Remove common auth-related keys from storage
+      try {
+        localStorage.removeItem('token');
+        localStorage.removeItem('user');
+      } catch (e) {}
+
+      // Defensive: remove any localStorage keys that look like auth/session data
+      try {
+        const keysToRemove: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (!key) continue;
+          if (/firebase|auth|token|session|user/i.test(key)) keysToRemove.push(key);
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
+      } catch (e) {
+        // ignore errors
+      }
+
+      // Also clear sessionStorage keys that look related
+      try {
+        const sessKeys: string[] = [];
+        for (let i = 0; i < sessionStorage.length; i++) {
+          const key = sessionStorage.key(i);
+          if (!key) continue;
+          if (/firebase|auth|token|session|user/i.test(key)) sessKeys.push(key);
+        }
+        sessKeys.forEach(k => sessionStorage.removeItem(k));
+      } catch (e) {}
+    } catch (err: any) {
+      const errorMsg = err.message || 'Sign out failed';
+      setError(errorMsg);
+    }
+
+    // Force a full page reload to clear all in-memory state
+    // This ensures auth.currentUser, user context, and all cached auth data are reset
+    setTimeout(() => {
+      try {
+        // eslint-disable-next-line no-restricted-globals
+        window.location.href = '/login';
+      } catch (e) {
+        // ignore reload errors
+      }
+    }, 50);
   };
 
   const resetPassword = async (email: string) => {

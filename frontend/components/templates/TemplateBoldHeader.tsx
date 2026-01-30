@@ -41,14 +41,13 @@ const TemplateBoldHeader = forwardRef<HTMLDivElement, TemplateProps>(function Te
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
-    maxHeight: '11in',
     background: '#ffffff',
     fontFamily: '"Segoe UI", Roboto, Arial, sans-serif',
     fontSize: '10.5pt',
     color: textDark,
     lineHeight: 1.55,
     boxSizing: 'border-box',
-    overflow: 'hidden',
+    overflow: 'visible',
     position: 'relative'
   };
 
@@ -133,9 +132,8 @@ const TemplateBoldHeader = forwardRef<HTMLDivElement, TemplateProps>(function Te
         @media print {
           .resume-page {
             width: 8.5in !important;
-            height: 11in !important;
-            max-height: 11in !important;
-            overflow: hidden !important;
+            min-height: 11in !important;
+            overflow: visible !important;
             page-break-after: always;
           }
           section { page-break-inside: avoid !important; }
@@ -276,6 +274,20 @@ const TemplateBoldHeader = forwardRef<HTMLDivElement, TemplateProps>(function Te
               {resumeData.certifications.map((cert, i) => (
                 <span key={i} style={skillChip}>
                   {cert.name}{cert.year ? ` (${cert.year})` : ''}
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Languages */}
+        {resumeData.languages?.length > 0 && (
+          <section style={sectionStyle}>
+            <h2 style={sectionTitleStyle}>Languages</h2>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {resumeData.languages.map((lang, i) => (
+                <span key={i} style={skillChip}>
+                  {lang.name}{lang.proficiency ? ` - ${lang.proficiency}` : ''}
                 </span>
               ))}
             </div>

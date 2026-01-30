@@ -26,7 +26,7 @@ export default function PrivacyPolicy() {
               Introduction
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              Welcome to Tech Job Adda. We respect your privacy and are committed to protecting your personal data. 
+              Welcome to careerLift. We respect your privacy and are committed to protecting your personal data. 
               This privacy policy explains how we collect, use, and safeguard your information when you use our website and services.
             </p>
           </section>

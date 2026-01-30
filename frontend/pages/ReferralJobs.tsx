@@ -38,9 +38,12 @@ export default function ReferralJobs() {
     setLoading(true);
     try {
       const response = await API.get('/jobs/referral');
-      setJobs(response.data || []);
+      // Ensure jobs is always an array
+      const jobsData = Array.isArray(response.data) ? response.data : (response.data?.jobs || []);
+      setJobs(jobsData);
     } catch (err) {
       setError('Failed to load referral jobs');
+      setJobs([]); // Set empty array on error
       console.error('Error fetching referral jobs:', err);
     } finally {
       setLoading(false);
@@ -54,10 +57,13 @@ export default function ReferralJobs() {
 
       const userData = JSON.parse(userDataStr);
       const response = await API.get(`/user/profile/${userData.id}`);
-      const saved = new Set<number>(response.data.savedJobs.map((s: any) => Number(s.job.id)));
+      // Ensure savedJobs is an array before mapping
+      const savedJobsData = response.data?.savedJobs || [];
+      const saved = new Set<number>(Array.isArray(savedJobsData) ? savedJobsData.map((s: any) => Number(s.job.id)) : []);
       setSavedJobs(saved);
     } catch (err) {
       console.error('Error fetching saved jobs:', err);
+      setSavedJobs(new Set()); // Set empty set on error
     }
   };
 
@@ -97,6 +103,20 @@ export default function ReferralJobs() {
   };
 
   const handleRequestReferral = (job: JobPosting) => {
+    // Check if user is logged in
+    const userDataStr = localStorage.getItem('user');
+    const firebaseUser = localStorage.getItem('firebaseUser');
+    
+    if (!userDataStr && !firebaseUser) {
+      // User not logged in - store the job ID in sessionStorage and redirect to login
+      sessionStorage.setItem('referralJobId', JSON.stringify(job));
+      navigate('/login', { 
+        state: { from: '/referral-jobs', referralJob: job } 
+      });
+      return;
+    }
+    
+    // User is logged in - show the form
     setSelectedJob(job);
     setShowForm(true);
   };

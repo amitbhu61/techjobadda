@@ -58,7 +58,6 @@ const TemplateTech = forwardRef<HTMLDivElement, TemplateProps>(
     const pageStyle: React.CSSProperties = {
       width: '8.5in',
       minHeight: '11in',
-      maxHeight: '11in',
       background: '#ffffff',
       fontFamily: '"JetBrains Mono", "Fira Code", Consolas, monospace',
       fontSize: '10pt',
@@ -67,7 +66,7 @@ const TemplateTech = forwardRef<HTMLDivElement, TemplateProps>(
       boxSizing: 'border-box',
       printColorAdjust: 'exact',
       WebkitPrintColorAdjust: 'exact',
-      overflow: 'hidden',
+      overflow: 'visible',
       position: 'relative'
     };
 
@@ -301,9 +300,8 @@ const TemplateTech = forwardRef<HTMLDivElement, TemplateProps>(
           @media print {
             .resume-page {
               width: 8.5in !important;
-              height: 11in !important;
-              max-height: 11in !important;
-              overflow: hidden !important;
+              min-height: 11in !important;
+              overflow: visible !important;
               page-break-after: always;
             }
             section {

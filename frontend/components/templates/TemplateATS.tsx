@@ -151,9 +151,8 @@ const TemplateATS = forwardRef(function TemplateATS(
         @media print {
           .resume-page, .template-ats {
             width: 8.5in !important;
-            height: 11in !important;
-            max-height: 11in !important;
-            overflow: hidden !important;
+            min-height: 11in !important;
+            overflow: visible !important;
             page-break-after: always;
             break-after: page;
           }

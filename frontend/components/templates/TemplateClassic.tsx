@@ -60,17 +60,16 @@ const TemplateClassic = forwardRef<HTMLDivElement, TemplateProps>(function Templ
   const pageStyle: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
-    maxHeight: '11in',
-    background: '#ffffff',
+    background: '#fefefe',
     padding: '0.7in',
     fontFamily: '"Georgia", "Times New Roman", serif',
-    color: '#111',
+    color: '#2d2d2d',
     fontSize: '10.8pt',
     lineHeight: 1.55,
     boxSizing: 'border-box',
     printColorAdjust: 'exact',
     WebkitPrintColorAdjust: 'exact',
-    overflow: 'hidden',
+    overflow: 'visible',
     position: 'relative'
   };
 
@@ -78,7 +77,7 @@ const TemplateClassic = forwardRef<HTMLDivElement, TemplateProps>(function Templ
   const headerStyle: React.CSSProperties = {
     textAlign: 'center',
     marginBottom: '26px',
-    borderBottom: '2pt solid #1a1a40',
+    borderBottom: '2pt solid #3b5998',
     paddingBottom: '10pt'
   };
 
@@ -87,20 +86,20 @@ const TemplateClassic = forwardRef<HTMLDivElement, TemplateProps>(function Templ
     fontWeight: 700,
     letterSpacing: '0.6px',
     textTransform: 'uppercase',
-    color: '#1a1a40',
+    color: '#2c4a7c',
     margin: 0
   };
 
   const roleStyle: React.CSSProperties = {
     fontSize: '12.5pt',
-    color: '#333',
+    color: '#4a5568',
     margin: '4px 0 6px 0',
     fontStyle: 'italic'
   };
 
   const metaStyle: React.CSSProperties = {
     fontSize: '10pt',
-    color: '#444',
+    color: '#5a6a7a',
     marginTop: '6px'
   };
 
@@ -108,10 +107,10 @@ const TemplateClassic = forwardRef<HTMLDivElement, TemplateProps>(function Templ
   const sectionTitleStyle: React.CSSProperties = {
     fontSize: '12pt',
     fontWeight: 700,
-    color: '#1a1a40',
+    color: '#2c4a7c',
     textTransform: 'uppercase',
     letterSpacing: '1px',
-    borderBottom: '1pt solid #d4d4d4',
+    borderBottom: '1pt solid #e2e8f0',
     paddingBottom: '4px',
     margin: '22px 0 12px 0'
   };
@@ -141,18 +140,18 @@ const TemplateClassic = forwardRef<HTMLDivElement, TemplateProps>(function Templ
   const jobTitle: React.CSSProperties = {
     fontWeight: 600,
     fontSize: '11pt',
-    color: '#000'
+    color: '#1a365d'
   };
 
   const companyText: React.CSSProperties = {
     fontSize: '10pt',
     fontStyle: 'italic',
-    color: '#444'
+    color: '#4a5568'
   };
 
   const dateText: React.CSSProperties = {
     fontSize: '9.8pt',
-    color: '#555',
+    color: '#6b7280',
     textAlign: 'right' as const
   };
 
@@ -163,12 +162,12 @@ const TemplateClassic = forwardRef<HTMLDivElement, TemplateProps>(function Templ
   const degreeText: React.CSSProperties = {
     fontWeight: 600,
     fontSize: '10.8pt',
-    color: '#000'
+    color: '#1a365d'
   };
 
   const institutionText: React.CSSProperties = {
     fontSize: '10pt',
-    color: '#333'
+    color: '#4a5568'
   };
 
   const sectionContainer: React.CSSProperties = {
@@ -197,9 +196,8 @@ const TemplateClassic = forwardRef<HTMLDivElement, TemplateProps>(function Templ
         @media print {
           .resume-page {
             width: 8.5in !important;
-            height: 11in !important;
-            max-height: 11in !important;
-            overflow: hidden !important;
+            min-height: 11in !important;
+            overflow: visible !important;
             page-break-after: always;
             break-after: page;
           }

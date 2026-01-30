@@ -19,13 +19,13 @@ const TemplateModern = forwardRef<HTMLDivElement, TemplateProps>(function Templa
   { resumeData },
   ref
 ) {
-  // === Color Palette - Professional Navy & Gold ===
-  const primaryColor = '#1e3a5f';      // Deep navy
-  const accentColor = '#c9a227';       // Elegant gold
-  const lightBg = '#f8fafc';           // Subtle gray
-  const textDark = '#1f2937';          // Almost black
-  const textMuted = '#64748b';         // Muted gray
-  const borderColor = '#e2e8f0';       // Light border
+  // === Color Palette - Brighter Navy & Gold ===
+  const primaryColor = '#3b5998';      // Brighter navy blue
+  const accentColor = '#d4a936';       // Brighter gold
+  const lightBg = '#fafbfc';           // Very light gray
+  const textDark = '#374151';          // Softer dark gray
+  const textMuted = '#6b7280';         // Medium gray
+  const borderColor = '#e5e7eb';       // Light border
 
   // === Unchanged logic ===
   const format = (s?: string) => {
@@ -78,7 +78,6 @@ const TemplateModern = forwardRef<HTMLDivElement, TemplateProps>(function Templa
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
-    maxHeight: '11in',
     display: 'flex',
     background: '#ffffff',
     fontFamily: '"Segoe UI", Calibri, Arial, sans-serif',
@@ -88,7 +87,7 @@ const TemplateModern = forwardRef<HTMLDivElement, TemplateProps>(function Templa
     boxSizing: 'border-box',
     printColorAdjust: 'exact',
     WebkitPrintColorAdjust: 'exact',
-    overflow: 'hidden',
+    overflow: 'visible',
     position: 'relative'
   };
 
@@ -232,9 +231,8 @@ const TemplateModern = forwardRef<HTMLDivElement, TemplateProps>(function Templa
         @media print {
           .resume-page {
             width: 8.5in !important;
-            height: 11in !important;
-            max-height: 11in !important;
-            overflow: hidden !important;
+            min-height: 11in !important;
+            overflow: visible !important;
             page-break-after: always;
             break-after: page;
           }

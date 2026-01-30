@@ -19,14 +19,14 @@ const TemplateProfessionalClassic = forwardRef<HTMLDivElement, TemplateProps>(fu
   { resumeData },
   ref
 ) {
-  // === Professional Color Palette ===
-  const primaryColor = '#2c3e50';      // Professional dark blue-gray
-  const accentColor = '#3498db';       // Modern blue
-  const headerBg = '#34495e';          // Darker blue-gray for header
-  const lightGray = '#ecf0f1';         // Light background
-  const textDark = '#2c3e50';          // Text color
-  const textMuted = '#7f8c8d';         // Muted text
-  const borderColor = '#bdc3c7';       // Border color
+  // === Professional Color Palette - Brighter ===
+  const primaryColor = '#4a6785';      // Brighter blue-gray
+  const accentColor = '#5dade2';       // Brighter modern blue
+  const headerBg = '#5d7a96';          // Lighter blue-gray for header
+  const lightGray = '#f5f7f9';         // Light background
+  const textDark = '#374151';          // Softer text color
+  const textMuted = '#9ca3af';         // Lighter muted text
+  const borderColor = '#d1d5db';       // Lighter border color
 
   const format = (s?: string) => {
     if (!s) return '';
@@ -76,7 +76,6 @@ const TemplateProfessionalClassic = forwardRef<HTMLDivElement, TemplateProps>(fu
   const page: React.CSSProperties = {
     width: '8.5in',
     minHeight: '11in',
-    maxHeight: '11in',
     background: '#ffffff',
     fontFamily: '"Calibri", "Segoe UI", Arial, sans-serif',
     fontSize: '11pt',
@@ -85,7 +84,7 @@ const TemplateProfessionalClassic = forwardRef<HTMLDivElement, TemplateProps>(fu
     boxSizing: 'border-box',
     printColorAdjust: 'exact',
     WebkitPrintColorAdjust: 'exact',
-    overflow: 'hidden',
+    overflow: 'visible',
     position: 'relative',
   };
 
@@ -197,9 +196,8 @@ const TemplateProfessionalClassic = forwardRef<HTMLDivElement, TemplateProps>(fu
         @media print {
           .resume-page {
             width: 8.5in !important;
-            height: 11in !important;
-            max-height: 11in !important;
-            overflow: hidden !important;
+            min-height: 11in !important;
+            overflow: visible !important;
             page-break-after: always;
             break-after: page;
           }
