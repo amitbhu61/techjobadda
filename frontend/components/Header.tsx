@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import CareerLiftLogo from './CareerLiftLogo';
+import CareerAddaLogo from './CareerAddaLogo';
 
 interface User {
   id: number;
@@ -70,77 +70,77 @@ export default function Header() {
   };
 
   return (
-     <header className="shadow-lg sticky top-0 z-50 border-b border-gray-100 backdrop-blur-sm bg-white/95">
+    <header className="sticky top-0 z-50 border-b border-cl-neutral-200 backdrop-blur-sm bg-white shadow-cl-sm">
       <div className="max-w-7xl mx-auto px-4 lg:px-6">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="group hover:opacity-90 transition-opacity duration-200">
-            <CareerLiftLogo variant="horizontal" size="md" mode="light" />
+            <CareerAddaLogo variant="horizontal" size="md" mode="light" />
           </Link>
 
           {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-2">
             <Link
               to="/"
-              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
                 isActive('/') 
-                  ? 'text-indigo-600 bg-indigo-50 shadow-md' 
-                  : 'text-gray-700 hover:text-indigo-600 hover:bg-gray-50'
+                  ? 'text-cl-primary-600 bg-cl-primary-50 shadow-cl-sm' 
+                  : 'text-cl-neutral-600 hover:text-cl-primary-600 hover:bg-cl-primary-50'
               }`}
             >
               <span className="relative z-10">Home</span>
               {isActive('/') && (
-                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-blue-600 rounded-full pulse-blue"></div>
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-cl-primary-600 rounded-full animate-pulse"></div>
               )}
             </Link>
             <Link
               to="/jobs"
-              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
                 isActive('/jobs') || location.pathname.startsWith('/jobs/')
-                  ? 'text-blue-600 bg-blue-50 shadow-md' 
-                  : 'text-gray-700 hover:text-blue-600 hover:bg-gray-50'
+                  ? 'text-cl-primary-600 bg-cl-primary-50 shadow-cl-sm' 
+                  : 'text-cl-neutral-600 hover:text-cl-primary-600 hover:bg-cl-primary-50'
               }`}
             >
               <span className="relative z-10">Jobs</span>
               {(isActive('/jobs') || location.pathname.startsWith('/jobs/')) && (
-                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-blue-600 rounded-full pulse-blue"></div>
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-cl-primary-600 rounded-full animate-pulse"></div>
               )}
             </Link>
             <Link
               to="/referral-jobs"
-              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
                 isActive('/referral-jobs') 
-                  ? 'text-purple-600 bg-purple-50 shadow-md' 
-                  : 'text-gray-700 hover:text-purple-600 hover:bg-purple-50'
+                  ? 'text-cl-accent-600 bg-cl-accent-50 shadow-cl-sm' 
+                  : 'text-cl-neutral-600 hover:text-cl-accent-600 hover:bg-cl-accent-50'
               }`}
             >
               <span className="relative z-10 flex items-center gap-1">
                 Referrals
-                <span className="px-1.5 py-0.5 text-xs bg-purple-100 text-purple-700 rounded">New</span>
+                <span className="px-2 py-0.5 text-xs font-bold bg-cl-accent-100 text-cl-accent-700 rounded-full">New</span>
               </span>
               {isActive('/referral-jobs') && (
-                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-purple-600 rounded-full pulse-blue"></div>
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-cl-accent-600 rounded-full animate-pulse"></div>
               )}
             </Link>
             <Link
               to="/resume-builder"
-              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
                 isActive('/resume-builder') 
-                  ? 'text-blue-600 bg-blue-50 shadow-md' 
-                  : 'text-gray-700 hover:text-blue-600 hover:bg-gray-50'
+                  ? 'text-cl-primary-600 bg-cl-primary-50 shadow-cl-sm' 
+                  : 'text-cl-neutral-600 hover:text-cl-primary-600 hover:bg-cl-primary-50'
               }`}
             >
               <span className="relative z-10">Resume Builder</span>
               {isActive('/resume-builder') && (
-                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-blue-600 rounded-full pulse-blue"></div>
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-cl-primary-600 rounded-full animate-pulse"></div>
               )}
             </Link>
             <Link
               to="/tools"
-              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
                 isActive('/tools') || location.pathname.startsWith('/tools/')
-                  ? 'text-indigo-600 bg-indigo-50 shadow-md' 
-                  : 'text-gray-700 hover:text-indigo-600 hover:bg-indigo-50'
+                  ? 'text-cl-primary-600 bg-cl-primary-50 shadow-cl-sm' 
+                  : 'text-cl-neutral-600 hover:text-cl-primary-600 hover:bg-cl-primary-50'
               }`}
             >
               <span className="relative z-10 flex items-center gap-1">
@@ -151,47 +151,47 @@ export default function Header() {
                 </svg>
               </span>
               {(isActive('/tools') || location.pathname.startsWith('/tools/')) && (
-                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-indigo-600 rounded-full pulse-blue"></div>
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-cl-primary-600 rounded-full animate-pulse"></div>
               )}
             </Link>
             <Link
               to="/about"
-              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
                 isActive('/about') 
-                  ? 'text-blue-600 bg-blue-50 shadow-md' 
-                  : 'text-gray-700 hover:text-blue-600 hover:bg-gray-50'
+                  ? 'text-cl-primary-600 bg-cl-primary-50 shadow-cl-sm' 
+                  : 'text-cl-neutral-600 hover:text-cl-primary-600 hover:bg-cl-primary-50'
               }`}
             >
               <span className="relative z-10">About</span>
               {isActive('/about') && (
-                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-blue-600 rounded-full pulse-blue"></div>
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-cl-primary-600 rounded-full animate-pulse"></div>
               )}
             </Link>
             <Link
               to="/contact"
-              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+              className={`nav-item relative px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
                 isActive('/contact') 
-                  ? 'text-blue-600 bg-blue-50 shadow-md' 
-                  : 'text-gray-700 hover:text-blue-600 hover:bg-gray-50'
+                  ? 'text-cl-primary-600 bg-cl-primary-50 shadow-cl-sm' 
+                  : 'text-cl-neutral-600 hover:text-cl-primary-600 hover:bg-cl-primary-50'
               }`}
             >
               <span className="relative z-10">Contact</span>
               {isActive('/contact') && (
-                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-blue-600 rounded-full pulse-blue"></div>
+                <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-cl-primary-600 rounded-full animate-pulse"></div>
               )}
             </Link>
             {isAdmin() && (
               <Link
                 to="/admin"
-                className={`nav-item relative px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                className={`nav-item relative px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 ${
                   isActive('/admin') 
-                    ? 'text-purple-600 bg-purple-50 shadow-md' 
-                    : 'text-gray-700 hover:text-purple-600 hover:bg-purple-50'
+                    ? 'text-cl-accent-600 bg-cl-accent-50 shadow-cl-sm' 
+                    : 'text-cl-neutral-600 hover:text-cl-accent-600 hover:bg-cl-accent-50'
                 }`}
               >
                 <span className="relative z-10">Admin</span>
                 {isActive('/admin') && (
-                  <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-purple-600 rounded-full pulse-blue"></div>
+                  <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 w-1 h-1 bg-cl-accent-600 rounded-full animate-pulse"></div>
                 )}
               </Link>
             )}

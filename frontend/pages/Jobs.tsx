@@ -179,10 +179,10 @@ export default function Jobs() {
     <>
       {/* SEO Meta Tags */}
       <div style={{ display: 'none' }}>
-        <title>Find Your Dream Career - careerLift | {totalJobs} Opportunities Available</title>
+        <title>Find Your Dream Career - CareerAdda | {totalJobs} Opportunities Available</title>
         <meta name="description" content="Discover thousands of career opportunities from top companies. Search by location, industry, and job type. Find full-time, part-time, contract, and internship positions." />
         <meta name="keywords" content="jobs, careers, employment, hiring, job search, remote work, full time, part time, contract, internship" />
-        <meta property="og:title" content="Find Your Dream Career - careerLift" />
+        <meta property="og:title" content="Find Your Dream Career - CareerAdda" />
         <meta property="og:description" content="Discover thousands of career opportunities from top companies." />
         <meta property="og:type" content="website" />
         <link rel="canonical" href="/jobs" />

@@ -524,6 +524,14 @@ const ResumeBuilder: React.FC = () => {
   const [isInterviewPrepUnlocked, setIsInterviewPrepUnlocked] = useState(false);
   const [isATSAdLoading, setIsATSAdLoading] = useState(false);
   const [isInterviewAdLoading, setIsInterviewAdLoading] = useState(false);
+  
+  // Resume download & advanced tools state
+  const [isResumeDownloaded, setIsResumeDownloaded] = useState(false);
+  const [showAdvancedTools, setShowAdvancedTools] = useState(false);
+  const [showToolsPopup, setShowToolsPopup] = useState(false);
+  const [currentPopupTool, setCurrentPopupTool] = useState<'ats' | 'interview' | null>(null);
+  const [hasWatchedATSAd, setHasWatchedATSAd] = useState(false);
+  const [hasWatchedInterviewAd, setHasWatchedInterviewAd] = useState(false);
 
   // Listen for logout events to immediately block downloads
   useEffect(() => {
@@ -885,6 +893,13 @@ const ResumeBuilder: React.FC = () => {
 
       toast.dismiss(loadingToast);
       toast.success('PDF downloaded successfully! This PDF can be re-imported.', { duration: 4000 });
+      
+      // Mark that resume has been downloaded and show popup
+      setIsResumeDownloaded(true);
+      setShowToolsPopup(true);
+      setCurrentPopupTool('ats');
+      setHasWatchedATSAd(false);
+      setHasWatchedInterviewAd(false);
     } catch (e) {
       console.error('PDF Generation Error:', e);
       toast.dismiss(loadingToast);
@@ -1194,6 +1209,13 @@ const ResumeBuilder: React.FC = () => {
       pdfDoc.save(`${fileName}_styled.pdf`);
       toast.dismiss();
       toast.success('Styled PDF downloaded! Note: This version cannot be re-imported.', { duration: 4000 });
+      
+      // Mark that resume has been downloaded and show popup
+      setIsResumeDownloaded(true);
+      setShowToolsPopup(true);
+      setCurrentPopupTool('ats');
+      setHasWatchedATSAd(false);
+      setHasWatchedInterviewAd(false);
     } catch (e) {
       console.error('PDF Generation Error:', e);
       toast.dismiss();
@@ -2892,51 +2914,158 @@ const ResumeBuilder: React.FC = () => {
             </div>
           </div>{/* PREVIEW SECTION END */}
 
-          {/* ATS SCORE & INTERVIEW PREP SECTION */}
-          <div className="w-full mt-12 no-print">{/* ADVANCED FEATURES SECTION START */}
-            <div className="text-center mb-8">
-              <h2 className="text-2xl font-bold text-gray-900 mb-2">Advanced Resume Tools</h2>
-              <p className="text-gray-600">Optimize your resume and prepare for interviews</p>
-            </div>
-            
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-7xl mx-auto">
-              {/* ATS Score Card */}
-              <ATSScoreCard 
-                resumeData={resumeData}
-                isScoreUnlocked={isATSScoreUnlocked}
-                onUnlock={handleUnlockATSScore}
-                isLoading={isATSAdLoading}
-              />
-              
-              {/* Interview Prep Card */}
-              <InterviewPrepCard
-                resumeData={resumeData}
-                isUnlocked={isInterviewPrepUnlocked}
-                onUnlock={handleUnlockInterviewPrep}
-                isLoading={isInterviewAdLoading}
-              />
-            </div>
-            
-            {/* Features Info */}
-            <div className="mt-8 max-w-4xl mx-auto">
-              <div className="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 rounded-2xl p-6 border border-blue-100">
-                <div className="flex items-start">
-                  <div className="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
-                    <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          {/* TOOLS POPUP MODAL - AFTER DOWNLOAD */}
+          {showToolsPopup && currentPopupTool && (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[1000] p-4">
+              <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden animate-in fade-in slide-in-from-center">
+                {/* Header */}
+                <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white flex justify-between items-center">
+                  <h2 className="text-2xl font-bold">
+                    {currentPopupTool === 'ats' ? 'ATS Score Analysis' : 'Interview Prep Questions'}
+                  </h2>
+                  <button
+                    onClick={() => setShowToolsPopup(false)}
+                    className="text-white/80 hover:text-white"
+                  >
+                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                     </svg>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-gray-800 mb-1">Free Premium Features</h4>
-                    <p className="text-sm text-gray-600">
-                      All our advanced features are completely free! Just watch a short ad to unlock ATS Score analysis 
-                      and personalized interview prep questions. This helps us keep the service free for everyone.
-                    </p>
-                  </div>
+                  </button>
+                </div>
+
+                {/* Content */}
+                <div className="p-8">
+                  {currentPopupTool === 'ats' ? (
+                    <>
+                      <div className="mb-6">
+                        <p className="text-gray-600 mb-6">
+                          Get an instant analysis of how well your resume is optimized for Applicant Tracking Systems (ATS). Our AI will scan your resume and provide detailed insights to improve your chances of getting past automated filters.
+                        </p>
+                        {hasWatchedATSAd ? (
+                          <div className="bg-blue-50 rounded-lg p-6">
+                            <h3 className="font-semibold text-gray-900 mb-4">Your ATS Score</h3>
+                            <ATSScoreCard 
+                              resumeData={resumeData}
+                              isScoreUnlocked={true}
+                              onUnlock={() => {}}
+                              isLoading={isATSAdLoading}
+                            />
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                              <p className="text-sm text-amber-800">
+                                📺 Watch a short 30-second ad to unlock your personalized ATS Score analysis
+                              </p>
+                            </div>
+                            <div className="flex gap-4">
+                              <button
+                                onClick={() => {
+                                  // Simulate watching ad
+                                  toast.loading('Playing ad...');
+                                  setTimeout(() => {
+                                    toast.dismiss();
+                                    setHasWatchedATSAd(true);
+                                    toast.success('Ad completed! Showing your ATS Score...');
+                                  }, 3000);
+                                }}
+                                className="flex-1 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                              >
+                                ▶️ Watch Ad to Unlock
+                              </button>
+                              <button
+                                onClick={() => {
+                                  setCurrentPopupTool('interview');
+                                }}
+                                className="flex-1 py-3 bg-gray-200 text-gray-900 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+                              >
+                                Skip
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="mb-6">
+                        <p className="text-gray-600 mb-6">
+                          Get 4 personalized interview questions tailored to your specific role, experience, and the skills listed in your resume. Practice with questions that interviewers are likely to ask you.
+                        </p>
+                        {hasWatchedInterviewAd ? (
+                          <div className="bg-blue-50 rounded-lg p-6">
+                            <h3 className="font-semibold text-gray-900 mb-4">Your Interview Questions</h3>
+                            <InterviewPrepCard
+                              resumeData={resumeData}
+                              isUnlocked={true}
+                              onUnlock={() => {}}
+                              isLoading={isInterviewAdLoading}
+                            />
+                          </div>
+                        ) : (
+                          <div className="space-y-4">
+                            <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                              <p className="text-sm text-amber-800">
+                                📺 Watch a short 30-second ad to unlock personalized interview questions
+                              </p>
+                            </div>
+                            <div className="flex gap-4">
+                              <button
+                                onClick={() => {
+                                  // Simulate watching ad
+                                  toast.loading('Playing ad...');
+                                  setTimeout(() => {
+                                    toast.dismiss();
+                                    setHasWatchedInterviewAd(true);
+                                    toast.success('Ad completed! Showing your Interview Questions...');
+                                  }, 3000);
+                                }}
+                                className="flex-1 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                              >
+                                ▶️ Watch Ad to Unlock
+                              </button>
+                              <button
+                                onClick={() => setShowToolsPopup(false)}
+                                className="flex-1 py-3 bg-gray-200 text-gray-900 rounded-lg hover:bg-gray-300 transition-colors font-medium"
+                              >
+                                Skip All
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {/* Footer Navigation */}
+                <div className="bg-gray-50 px-8 py-4 flex justify-between items-center border-t border-gray-200">
+                  <button
+                    onClick={() => setShowToolsPopup(false)}
+                    className="text-gray-600 hover:text-gray-900 font-medium"
+                  >
+                    Close
+                  </button>
+                  {hasWatchedATSAd && currentPopupTool === 'ats' && (
+                    <button
+                      onClick={() => setCurrentPopupTool('interview')}
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                    >
+                      Next: Interview Questions →
+                    </button>
+                  )}
+                  {hasWatchedInterviewAd && currentPopupTool === 'interview' && (
+                    <button
+                      onClick={() => setShowToolsPopup(false)}
+                      className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+                    >
+                      Done! ✓
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
-          </div>{/* ADVANCED FEATURES SECTION END */}
+          )}
 
         </div>{/* MAIN CONTAINER END */}
       </main>

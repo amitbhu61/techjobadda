@@ -41,7 +41,7 @@ export default function Contact() {
         </svg>
       ),
       title: "Email Us",
-      info: "support@techjobadda.com",
+      info: "support@careeradda.com",
       description: "Send us an email and we'll respond within 24 hours"
     },
     {
@@ -83,8 +83,8 @@ export default function Contact() {
       answer: "Simply click on 'Sign Up' and fill in your basic information. It's completely free and takes less than 2 minutes."
     },
     {
-      question: "Is careerLift free to use?",
-      answer: "Yes! careerLift is completely free for professionals. You can search opportunities, apply, and use our resume builder at no cost."
+      question: "Is CareerAdda free to use?",
+      answer: "Yes! CareerAdda is completely free for professionals. You can search opportunities, apply, and use our resume builder at no cost."
     },
     {
       question: "How do I upload my resume?",

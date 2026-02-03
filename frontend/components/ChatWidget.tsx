@@ -46,6 +46,7 @@ export default function ChatWidget() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [guestInfo, setGuestInfo] = useState({ name: '', email: '' });
   const [chatSessionId, setChatSessionId] = useState<string | null>(null);
@@ -72,6 +73,7 @@ export default function ChatWidget() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      setAuthLoading(false);
       if (currentUser) {
         setGuestInfo({
           name: currentUser.displayName || 'User',
@@ -85,9 +87,20 @@ export default function ChatWidget() {
   // Load existing chat session from localStorage
   useEffect(() => {
     const savedSessionId = localStorage.getItem('chat_session_id');
+    const savedGuestInfo = localStorage.getItem('guest_info');
+    
     if (savedSessionId) {
       setChatSessionId(savedSessionId);
       setIsStarted(true);
+    }
+    
+    if (savedGuestInfo) {
+      try {
+        const parsedGuestInfo = JSON.parse(savedGuestInfo);
+        setGuestInfo(parsedGuestInfo);
+      } catch (e) {
+        console.error('Failed to parse guest info:', e);
+      }
     }
   }, []);
 
@@ -154,6 +167,7 @@ export default function ChatWidget() {
 
       setChatSessionId(sessionRef.id);
       localStorage.setItem('chat_session_id', sessionRef.id);
+      localStorage.setItem('guest_info', JSON.stringify(guestInfo));
       setIsStarted(true);
 
       // Send welcome message
@@ -213,32 +227,45 @@ export default function ChatWidget() {
 
   return (
     <>
-      {/* Hide chat widget for admin users */}
+      {/* Hide chat widget only for admin users */}
       {isAdmin ? null : (
         <>
           {/* Chat Button */}
-          <button
-            onClick={() => setIsOpen(!isOpen)}
-            className="fixed bottom-6 right-6 z-50 w-14 h-14 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center text-white hover:scale-110"
-            aria-label="Open chat"
-          >
-            {isOpen ? (
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            ) : (
-              <>
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                </svg>
-                {unreadCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center">
-                    {unreadCount}
-                  </span>
+          <div className="fixed bottom-6 right-6 z-50 group flex items-center gap-3 flex-row-reverse">
+            {/* Text Label - Outside Circle (Right side) */}
+            {!isOpen && (
+              <div className="flex flex-col items-start">
+                <span className="hidden sm:block font-bold text-gray-800 text-sm bg-white px-4 py-2 rounded-lg shadow-md group-hover:shadow-lg transition-all">
+                  Chat with us!
+                </span>
+                <div className="hidden sm:block w-2 h-2 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full mt-1 mb-1 ml-2"></div>
+              </div>
             )}
-          </>
-        )}
-      </button>
+            
+            {/* Icon Circle Button */}
+            <button
+              onClick={() => setIsOpen(!isOpen)}
+              className="w-16 h-16 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full shadow-lg hover:shadow-2xl transition-all duration-300 flex items-center justify-center text-white hover:scale-110 flex-shrink-0"
+              aria-label="Open chat"
+            >
+              {isOpen ? (
+                <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              ) : (
+                <>
+                  <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                  </svg>
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center shadow-lg">
+                      {unreadCount}
+                    </span>
+                  )}
+                </>
+              )}
+            </button>
+          </div>
 
       {/* Chat Window */}
       {isOpen && (
@@ -258,7 +285,7 @@ export default function ChatWidget() {
                 </div>
               </div>
               {isStarted && (
-                <button
+                <button 
                   onClick={endChat}
                   className="text-white/80 hover:text-white text-xs underline"
                 >
@@ -269,56 +296,96 @@ export default function ChatWidget() {
           </div>
 
           {!isStarted ? (
-            /* Start Chat Form */
-            <div className="p-6">
-              <div className="text-center mb-6">
-                <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z" />
-                  </svg>
-                </div>
-                <h3 className="text-lg font-semibold text-gray-900">Start a Conversation</h3>
-                <p className="text-sm text-gray-500 mt-1">We're here to help with any questions</p>
+            /* Show login/signup or start chat form based on auth */
+            authLoading ? (
+              <div className="p-6 text-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                <p className="text-gray-500 text-sm mt-2">Loading...</p>
               </div>
+            ) : !user ? (
+              /* Login/Signup Prompt */
+              <div className="p-6">
+                <div className="text-center mb-6">
+                  <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900">Start a Conversation</h3>
+                  <p className="text-sm text-gray-500 mt-1">Please login to chat with us</p>
+                </div>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Your Name</label>
-                  <input
-                    type="text"
-                    value={guestInfo.name}
-                    onChange={(e) => setGuestInfo({ ...guestInfo, name: e.target.value })}
-                    placeholder="Enter your name"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
+                <div className="space-y-3">
+                  <a
+                    href="/login"
+                    className="w-full block py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all text-center"
+                  >
+                    Login
+                  </a>
+                  <a
+                    href="/register"
+                    className="w-full block py-3 bg-gray-100 text-gray-900 font-medium rounded-lg hover:bg-gray-200 transition-all text-center"
+                  >
+                    Sign Up
+                  </a>
                 </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-                  <input
-                    type="email"
-                    value={guestInfo.email}
-                    onChange={(e) => setGuestInfo({ ...guestInfo, email: e.target.value })}
-                    placeholder="Enter your email"
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                  />
-                </div>
-                <button
-                  onClick={startChat}
-                  disabled={loading}
-                  className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50"
-                >
-                  {loading ? 'Starting...' : 'Start Chat'}
-                </button>
+
+                <p className="text-xs text-gray-400 text-center mt-4">
+                  Login to access chat support
+                </p>
               </div>
+            ) : (
+              /* Start Chat Form for logged-in users */
+              <div className="p-6">
+                <div className="text-center mb-6">
+                  <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8h2a2 2 0 012 2v6a2 2 0 01-2 2h-2v4l-4-4H9a1.994 1.994 0 01-1.414-.586m0 0L11 14h4a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2v4l.586-.586z" />
+                    </svg>
+                  </div>
+                  <h3 className="text-lg font-semibold text-gray-900">Start a Conversation</h3>
+                  <p className="text-sm text-gray-500 mt-1">We're here to help with any questions</p>
+                </div>
 
-              <p className="text-xs text-gray-400 text-center mt-4">
-                Your information is secure and never shared
-              </p>
-            </div>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Your Name</label>
+                    <input
+                      type="text"
+                      value={guestInfo.name}
+                      onChange={(e) => setGuestInfo({ ...guestInfo, name: e.target.value })}
+                      placeholder="Enter your name"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                    <input
+                      type="email"
+                      value={guestInfo.email}
+                      onChange={(e) => setGuestInfo({ ...guestInfo, email: e.target.value })}
+                      placeholder="Enter your email"
+                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    />
+                  </div>
+                  <button
+                    onClick={startChat}
+                    disabled={loading}
+                    className="w-full py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50"
+                  >
+                    {loading ? 'Starting...' : 'Start Chat'}
+                  </button>
+                </div>
+
+                <p className="text-xs text-gray-400 text-center mt-4">
+                  Your information is secure and never shared
+                </p>
+              </div>
+            )
           ) : (
             /* Chat Messages */
-            <>
-              <div className="h-80 overflow-y-auto p-4 space-y-3 bg-gray-50">
+              <>
+                <div className="h-80 overflow-y-auto p-4 space-y-3 bg-gray-50">
                 {messages.length === 0 && (
                   <div className="text-center text-gray-500 text-sm py-8">
                     Loading messages...

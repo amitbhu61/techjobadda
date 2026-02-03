@@ -1,0 +1,196 @@
+/* CareerAdda Theme - Professional Design System */
+
+:root {
+  /* Primary Brand Colors */
+  --cl-primary-600: #4f46e5;
+  --cl-primary-700: #4338ca;
+  --cl-primary-800: #3730a3;
+  
+  /* Accent Colors */
+  --cl-accent-600: #7c3aed;
+  --cl-accent-700: #6d28d9;
+  
+  /* Neutral Palette */
+  --cl-neutral-50: #f9fafb;
+  --cl-neutral-100: #f3f4f6;
+  --cl-neutral-200: #e5e7eb;
+  --cl-neutral-400: #9ca3af;
+  --cl-neutral-600: #4b5563;
+  --cl-neutral-700: #374151;
+  --cl-neutral-800: #1f2937;
+  --cl-neutral-900: #111827;
+  
+  /* Semantic Colors */
+  --cl-success: #10b981;
+  --cl-warning: #f59e0b;
+  --cl-error: #ef4444;
+  
+  /* Shadows */
+  --cl-shadow-sm: 0 1px 3px rgba(79, 70, 229, 0.1);
+  --cl-shadow-md: 0 4px 12px rgba(79, 70, 229, 0.12);
+  --cl-shadow-lg: 0 12px 30px rgba(79, 70, 229, 0.15);
+  
+  /* Gradients */
+  --cl-gradient-primary: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  --cl-gradient-light: linear-gradient(135deg, #e0e7ff 0%, #ede9fe 100%);
+  --cl-gradient-dark: linear-gradient(135deg, #1f1a4e 0%, #2e1a47 100%);
+}
+
+/* Global Button Styles */
+.btn-cl-primary {
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  color: white;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12);
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.btn-cl-primary:hover {
+  box-shadow: 0 12px 30px rgba(79, 70, 229, 0.15);
+  transform: scale(1.05);
+}
+
+.btn-cl-secondary {
+  padding: 0.75rem 1.5rem;
+  background: white;
+  color: #4f46e5;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  border: 2px solid #4f46e5;
+  box-shadow: 0 1px 3px rgba(79, 70, 229, 0.1);
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.btn-cl-secondary:hover {
+  background: #f0f4ff;
+  border-color: #a5b4fc;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12);
+}
+
+.btn-cl-ghost {
+  padding: 0.75rem 1.5rem;
+  color: #4f46e5;
+  font-weight: 600;
+  border-radius: 0.5rem;
+  transition: all 0.3s;
+  cursor: pointer;
+}
+
+.btn-cl-ghost:hover {
+  background: #f0f4ff;
+}
+
+/* Card Styles */
+.card-cl {
+  background: white;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 3px rgba(79, 70, 229, 0.1);
+  padding: 1.5rem;
+  border: 1px solid #e5e7eb;
+  transition: all 0.3s;
+}
+
+.card-cl:hover {
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12);
+}
+
+.card-cl-gradient {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  color: white;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.12);
+  padding: 2rem;
+}
+
+/* Badge Styles */
+.badge-cl {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  background: #e0e7ff;
+  color: #4338ca;
+}
+
+/* Text Styles */
+.heading-cl {
+  color: #111827;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.subheading-cl {
+  color: #374151;
+  font-weight: 600;
+}
+
+/* Input Styles */
+.input-cl {
+  width: 100%;
+  padding: 0.625rem 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 0.5rem;
+  transition: all 0.3s;
+}
+
+.input-cl:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+  border-color: transparent;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulseCl {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}

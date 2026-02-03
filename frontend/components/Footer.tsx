@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import CareerLiftLogo from './CareerLiftLogo';
+import CareerAddaLogo from './CareerAddaLogo';
 
 export default function Footer() {
   return (
@@ -14,10 +14,10 @@ export default function Footer() {
           {/* Company Info */}
           <div className="lg:col-span-2">
             <div className="mb-6">
-              <CareerLiftLogo variant="stacked" size="md" mode="dark" />
+              <CareerAddaLogo variant="stacked" size="md" mode="dark" />
             </div>
             <p className="text-gray-300 mb-6 max-w-md leading-relaxed">
-              Lift your career higher. Connect with innovative companies 
+              Advance your career higher. Connect with innovative companies 
               and discover opportunities that match your skills and aspirations.
             </p>
             <div className="flex space-x-5">
@@ -202,7 +202,7 @@ export default function Footer() {
             <svg className="w-4 h-4 mr-2" fill="currentColor" viewBox="0 0 24 24">
               <path d="M12 0c-6.627 0-12 5.373-12 12 0 6.627 5.373 12 12 12s12-5.373 12-12c0-6.627-5.373-12-12-12zm-1.25 17.292l-4.5-4.364 1.857-1.858 2.643 2.506 5.643-5.784 1.857 1.858-7.5 7.642z"/>
             </svg>
-            © 2025 careerLift. All rights reserved. Lift your career higher.
+            © 2025 CareerAdda. All rights reserved. Advance your career today.
           </p>
           <div className="flex items-center space-x-6 mt-4 md:mt-0">
             <Link 

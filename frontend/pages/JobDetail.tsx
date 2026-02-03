@@ -201,7 +201,7 @@ export default function JobDetail() {
     <>
       {/* SEO Meta Tags */}
       <div style={{ display: 'none' }}>
-        <title>{job.title} at {job.company} - careerLift</title>
+        <title>{job.title} at {job.company} - CareerAdda</title>
         <meta name="description" content={`${job.title} position at ${job.company} in ${job.location}. ${job.description?.substring(0, 150)}...`} />
         <meta name="keywords" content={`${job.title}, ${job.company}, ${job.location}, job, career, employment, ${job.jobType}`} />
         <meta property="og:title" content={`${job.title} at ${job.company}`} />

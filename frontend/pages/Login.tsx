@@ -385,7 +385,7 @@ export default function Login() {
 
               <div className="text-center">
                 <span className="text-sm text-gray-600">
-                  New to careerLift?{' '}
+                  New to CareerAdda?{' '}
                   <Link to="/register" className="font-medium text-blue-600 hover:text-blue-500">Create your account</Link>
                 </span>
               </div>

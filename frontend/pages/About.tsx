@@ -106,7 +106,7 @@ export default function About() {
               </span>
             </h1>
             <p className="text-lg sm:text-xl lg:text-2xl mb-8 sm:mb-10 text-blue-100 max-w-3xl mx-auto leading-relaxed px-4">
-              careerLift is revolutionizing how professionals find their dream careers and how companies discover exceptional talent.
+              CareerAdda is revolutionizing how professionals find their dream careers and how companies discover exceptional talent.
             </p>
           </div>
         </div>
@@ -139,7 +139,7 @@ export default function About() {
                 We believe that finding the right job shouldn't be a struggle. Our mission is to democratize access to career opportunities by leveraging technology to create meaningful connections between job seekers and employers.
               </p>
               <p className="text-lg text-gray-600 mb-8 leading-relaxed">
-                Founded in 2024, careerLift has grown to become one of India's most trusted career platforms, helping over 1 million professionals advance their careers and assisting thousands of companies find the right talent.
+                Founded in 2024, CareerAdda has grown to become one of India's most trusted career platforms, helping over 1 million professionals advance their careers and assisting thousands of companies find the right talent.
               </p>
               <Link 
                 to="/jobs" 
@@ -255,7 +255,7 @@ export default function About() {
             Ready to Take the Next Step in Your Career?
           </h2>
           <p className="text-xl text-blue-100 mb-10 max-w-3xl mx-auto leading-relaxed">
-            Join millions of professionals who have found their dream careers through careerLift. Your future starts today.
+            Join millions of professionals who have found their dream careers through CareerAdda. Your future starts today.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 sm:gap-6 justify-center items-center">
             <Link 
