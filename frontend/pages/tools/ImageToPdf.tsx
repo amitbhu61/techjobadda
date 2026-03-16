@@ -145,7 +145,7 @@ export default function ImageToPdf() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-6 sm:py-8 px-3 sm:px-4">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-8">
@@ -155,13 +155,13 @@ export default function ImageToPdf() {
             </svg>
             Back to Tools
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Image to PDF</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Image to PDF</h1>
           <p className="text-gray-600">Convert your images to PDF format</p>
         </div>
 
         {/* Upload Area */}
         <div 
-          className="bg-white rounded-2xl shadow-lg p-8 mb-6 border-2 border-dashed border-gray-300 hover:border-teal-400 transition-colors cursor-pointer text-center"
+          className="bg-white rounded-2xl shadow-lg p-6 sm:p-8 mb-6 border-2 border-dashed border-gray-300 hover:border-teal-400 transition-colors cursor-pointer text-center"
           onClick={() => fileInputRef.current?.click()}
         >
           <div className="w-16 h-16 bg-teal-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -185,7 +185,7 @@ export default function ImageToPdf() {
         {images.length > 0 && (
           <>
             <div className="bg-white rounded-2xl shadow-lg overflow-hidden mb-6">
-              <div className="p-4 border-b bg-gray-50 flex justify-between items-center">
+              <div className="p-4 border-b bg-gray-50 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
                 <span className="font-medium text-gray-700">{images.length} image(s)</span>
                 <button
                   onClick={() => {
@@ -243,9 +243,9 @@ export default function ImageToPdf() {
             </div>
 
             {/* Options */}
-            <div className="bg-white rounded-xl shadow p-6 mb-6">
+              <div className="bg-white rounded-xl shadow p-4 sm:p-6 mb-6">
               <h3 className="font-semibold text-gray-900 mb-4">Page Settings</h3>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">Page Size</label>
                   <select
@@ -278,7 +278,7 @@ export default function ImageToPdf() {
             <button
               onClick={convertToPdf}
               disabled={loading}
-              className="w-full py-4 bg-teal-600 text-white rounded-xl hover:bg-teal-700 transition-colors font-semibold text-lg shadow-lg disabled:opacity-50"
+              className="w-full py-3 sm:py-4 bg-teal-600 text-white rounded-xl hover:bg-teal-700 transition-colors font-semibold text-base sm:text-lg shadow-lg disabled:opacity-50"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-3">

@@ -30,7 +30,6 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/jobs").permitAll()
                 .requestMatchers("/api/jobs/**").permitAll()
-                .requestMatchers("/h2-console/**").permitAll()
                 .requestMatchers("/api/admin/**").permitAll()
                 .requestMatchers("/api/resume/**").permitAll()
                 .requestMatchers("/api/resumes/**").permitAll()

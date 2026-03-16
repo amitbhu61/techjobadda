@@ -158,7 +158,7 @@ export default function PdfCompressor() {
     : 0;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-6 sm:py-8 px-3 sm:px-4">
       <div className="max-w-2xl mx-auto">
         {/* Header */}
         <div className="mb-8">
@@ -168,14 +168,14 @@ export default function PdfCompressor() {
             </svg>
             Back to Tools
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">PDF Compressor</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">PDF Compressor</h1>
           <p className="text-gray-600">Reduce the file size of your PDF documents</p>
         </div>
 
         {!pdfFile ? (
           /* Upload Area */
           <div 
-            className="bg-white rounded-2xl shadow-lg p-12 border-2 border-dashed border-gray-300 hover:border-purple-400 transition-colors cursor-pointer text-center"
+            className="bg-white rounded-2xl shadow-lg p-6 sm:p-12 border-2 border-dashed border-gray-300 hover:border-purple-400 transition-colors cursor-pointer text-center"
             onClick={() => fileInputRef.current?.click()}
           >
             <div className="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -183,7 +183,7 @@ export default function PdfCompressor() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
               </svg>
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Upload PDF to Compress</h3>
+            <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">Upload PDF to Compress</h3>
             <p className="text-gray-500">Click or drag and drop your PDF file here</p>
             <input
               ref={fileInputRef}
@@ -196,7 +196,7 @@ export default function PdfCompressor() {
         ) : (
           <div className="space-y-6">
             {/* File Info */}
-            <div className="bg-white rounded-xl shadow p-6">
+            <div className="bg-white rounded-xl shadow p-4 sm:p-6">
               <div className="flex items-center gap-4 mb-4">
                 <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
                   <svg className="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24">
@@ -224,9 +224,9 @@ export default function PdfCompressor() {
             </div>
 
             {/* Quality Selection */}
-            <div className="bg-white rounded-xl shadow p-6">
+            <div className="bg-white rounded-xl shadow p-4 sm:p-6">
               <h3 className="font-semibold text-gray-900 mb-4">Compression Level</h3>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
                   { id: 'low', label: 'Maximum', desc: 'Smallest size', reduction: '50-70%', icon: '🔥' },
                   { id: 'medium', label: 'Balanced', desc: 'Good quality', reduction: '30-50%', icon: '⚖️' },
@@ -256,7 +256,7 @@ export default function PdfCompressor() {
               <button
                 onClick={compressPdf}
                 disabled={loading}
-                className="w-full py-4 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors font-semibold text-lg shadow-lg disabled:opacity-50"
+                className="w-full py-3 sm:py-4 bg-purple-600 text-white rounded-xl hover:bg-purple-700 transition-colors font-semibold text-base sm:text-lg shadow-lg disabled:opacity-50"
               >
                 {loading ? (
                   <span className="flex flex-col items-center justify-center gap-2">
@@ -293,7 +293,7 @@ export default function PdfCompressor() {
                         : 'bg-gradient-to-r from-blue-500 to-cyan-600'
                 }`}>
                   <div className="text-center">
-                    <div className="text-5xl font-bold mb-2">
+                    <div className="text-4xl sm:text-5xl font-bold mb-2">
                       {reduction > 0 ? `-${reduction}%` : '✓'}
                     </div>
                     <p className="opacity-90">
@@ -307,13 +307,13 @@ export default function PdfCompressor() {
                     </p>
                   </div>
                 </div>
-                <div className="p-6">
-                  <div className="flex justify-between items-center mb-6">
+                <div className="p-4 sm:p-6">
+                  <div className="flex flex-col sm:flex-row justify-between items-center mb-6 gap-3 sm:gap-0">
                     <div className="text-center flex-1">
                       <p className="text-sm text-gray-500 mb-1">Original</p>
                       <p className="text-lg font-semibold text-gray-700">{formatBytes(originalSize)}</p>
                     </div>
-                    <div className="px-4">
+                    <div className="px-2 sm:px-4 rotate-90 sm:rotate-0">
                       <svg className="w-8 h-8 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
                       </svg>

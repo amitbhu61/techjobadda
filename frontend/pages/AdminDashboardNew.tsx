@@ -624,11 +624,11 @@ export default function AdminDashboard() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-hidden lg:ml-0">
+      <main className="flex-1 overflow-x-hidden lg:ml-0">
         {/* Header */}
         <header className="bg-gray-800 border-b border-gray-700 px-4 lg:px-6 py-4">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               {/* Mobile hamburger */}
               <button
                 onClick={() => setMobileSidebarOpen(true)}
@@ -645,10 +645,10 @@ export default function AdminDashboard() {
             </div>
             <div className="flex items-center gap-4">
               {activeTab === 'jobs' && (
-                <div className="flex gap-2">
+                <div className="flex gap-2 overflow-x-auto pb-1">
                   <button
                     onClick={() => setShowAIJobForm(true)}
-                    className="px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 flex items-center gap-2"
+                    className="px-3 sm:px-4 py-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-lg hover:from-purple-600 hover:to-pink-600 flex items-center gap-2 text-sm whitespace-nowrap"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
@@ -657,7 +657,7 @@ export default function AdminDashboard() {
                   </button>
                   <button
                     onClick={() => setShowPasteForm(true)}
-                    className="px-4 py-2 bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-lg hover:from-green-600 hover:to-teal-600 flex items-center gap-2"
+                    className="px-3 sm:px-4 py-2 bg-gradient-to-r from-green-500 to-teal-500 text-white rounded-lg hover:from-green-600 hover:to-teal-600 flex items-center gap-2 text-sm whitespace-nowrap"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -666,7 +666,7 @@ export default function AdminDashboard() {
                   </button>
                   <button
                     onClick={() => { resetJobForm(); setEditingJob(null); setShowJobForm(true); }}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2"
+                    className="px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 text-sm whitespace-nowrap"
                   >
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -683,7 +683,7 @@ export default function AdminDashboard() {
         </header>
 
         {/* Content Area */}
-        <div className="p-4 lg:p-6 h-[calc(100vh-80px)] overflow-y-auto">
+        <div className="p-3 sm:p-4 lg:p-6 min-h-[calc(100vh-80px)] lg:h-[calc(100vh-80px)] overflow-y-auto">
           {/* Overview Tab */}
           {activeTab === 'overview' && (
             <div className="space-y-6">

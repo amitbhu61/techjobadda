@@ -199,7 +199,7 @@ export default function Login() {
         <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-400/10 rounded-full mix-blend-multiply filter blur-xl animate-pulse delay-75"></div>
       </div>
       
-      <div className="relative max-w-md w-full space-y-8">
+      <div className="relative max-w-md w-full space-y-6 sm:space-y-8">
         <div className="text-center animate-fade-in">
           <div className="flex justify-center mb-6">
             <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-2xl flex items-center justify-center shadow-2xl">
@@ -222,9 +222,9 @@ export default function Login() {
           </p>
         </div>
         
-        <div className="mt-8 bg-white p-8 rounded-2xl shadow-2xl animate-slide-up">
+        <div className="mt-8 bg-white p-5 sm:p-8 rounded-2xl shadow-2xl animate-slide-up">
           {showForgotPassword ? (
-            <form onSubmit={handleForgotPassword} className="space-y-6">
+            <form onSubmit={handleForgotPassword} className="space-y-6 [&_input]:text-sm sm:[&_input]:text-base [&_input]:min-h-[44px]">
               <div className="text-center mb-4">
                 <h3 className="text-xl font-semibold text-gray-900">Reset Password</h3>
                 <p className="text-sm text-gray-600 mt-2">Enter your email to receive a password reset link</p>
@@ -275,7 +275,7 @@ export default function Login() {
               </div>
             </form>
           ) : (
-            <form className="space-y-6" onSubmit={handleSubmit}>
+            <form className="space-y-6 [&_input]:text-sm sm:[&_input]:text-base [&_input]:min-h-[44px]" onSubmit={handleSubmit}>
               {error && (
                 <div className="bg-red-50 border border-red-200 rounded-xl p-4 animate-shake">
                   <div className="flex">

@@ -447,9 +447,9 @@ export default function PdfEditor() {
 
       {!pdfFile ? (
         /* Upload Area */
-        <div className="max-w-2xl mx-auto mt-20 px-4">
+        <div className="max-w-2xl mx-auto mt-10 sm:mt-20 px-3 sm:px-4">
           <div 
-            className="border-2 border-dashed border-gray-300 rounded-2xl p-12 text-center hover:border-blue-400 transition-colors cursor-pointer bg-white"
+            className="border-2 border-dashed border-gray-300 rounded-2xl p-6 sm:p-12 text-center hover:border-blue-400 transition-colors cursor-pointer bg-white"
             onClick={() => fileInputRef.current?.click()}
           >
             <div className="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -457,7 +457,7 @@ export default function PdfEditor() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
               </svg>
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Upload PDF to Edit</h2>
+            <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Upload PDF to Edit</h2>
             <p className="text-gray-600 mb-6">Drag and drop or click to select a PDF file</p>
             <button className="px-8 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
               Select PDF File
@@ -472,9 +472,9 @@ export default function PdfEditor() {
           </div>
         </div>
       ) : (
-        <div className="flex h-[calc(100vh-73px)]">
+        <div className="flex flex-col md:flex-row md:h-[calc(100vh-73px)]">
           {/* Left Toolbar */}
-          <div className="w-16 bg-white border-r flex flex-col items-center py-4 gap-2">
+          <div className="w-full md:w-16 bg-white border-b md:border-b-0 md:border-r flex flex-row md:flex-col items-center py-2 md:py-4 px-2 md:px-0 gap-2 overflow-x-auto">
             {tools.map(tool => (
               <button
                 key={tool.id}
@@ -484,7 +484,7 @@ export default function PdfEditor() {
                     imageInputRef.current?.click();
                   }
                 }}
-                className={`w-12 h-12 rounded-lg flex items-center justify-center transition-colors ${
+                className={`w-10 h-10 md:w-12 md:h-12 rounded-lg flex items-center justify-center transition-colors flex-shrink-0 ${
                   activeTool === tool.id 
                     ? 'bg-blue-100 text-blue-600' 
                     : 'text-gray-600 hover:bg-gray-100'
@@ -504,7 +504,7 @@ export default function PdfEditor() {
           </div>
 
           {/* Tool Options Bar */}
-          <div className="w-64 bg-white border-r p-4 overflow-y-auto">
+          <div className="w-full md:w-64 bg-white border-b md:border-b-0 md:border-r p-4 overflow-y-auto max-h-64 md:max-h-none">
             <h3 className="font-semibold text-gray-900 mb-4">Tool Options</h3>
             
             {/* Color Picker */}
@@ -614,7 +614,7 @@ export default function PdfEditor() {
           {/* Canvas Area */}
           <div 
             ref={containerRef}
-            className="flex-1 overflow-auto bg-gray-200 p-8"
+            className="flex-1 overflow-auto bg-gray-200 p-3 sm:p-8"
           >
             <div className="relative inline-block shadow-2xl">
               <canvas ref={canvasRef} className="bg-white" />

@@ -149,7 +149,7 @@ export default function Register() {
         <div className="absolute bottom-1/4 left-1/4 w-96 h-96 bg-blue-400/10 rounded-full mix-blend-multiply filter blur-xl animate-pulse delay-75"></div>
       </div>
       
-      <div className="relative max-w-md w-full space-y-8">
+      <div className="relative max-w-md w-full space-y-6 sm:space-y-8">
         <div className="text-center animate-fade-in">
           <div className="flex justify-center mb-6">
             <div className="w-16 h-16 bg-gradient-to-br from-purple-600 to-blue-600 rounded-2xl flex items-center justify-center shadow-2xl">
@@ -172,7 +172,7 @@ export default function Register() {
           </p>
         </div>
         
-        <form className="mt-8 space-y-6 bg-white p-8 rounded-2xl shadow-2xl animate-slide-up" onSubmit={handleSubmit}>
+        <form className="mt-8 space-y-6 bg-white p-5 sm:p-8 rounded-2xl shadow-2xl animate-slide-up [&_input]:text-sm sm:[&_input]:text-base [&_input]:min-h-[44px]" onSubmit={handleSubmit}>
           {error && (
             <div className="bg-red-50 border border-red-200 rounded-xl p-4 animate-shake">
               <div className="flex">
@@ -195,7 +195,7 @@ export default function Register() {
             </div>
           )}
 
-          <div className="space-y-4">
+            <div className="space-y-3 sm:space-y-4">
             <div>
               <label htmlFor="displayName" className="block text-sm font-semibold text-gray-700 mb-2">
                 Full Name
@@ -301,7 +301,7 @@ export default function Register() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex justify-center py-3 px-4 border border-transparent text-sm font-semibold rounded-xl text-white bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 shadow-lg hover:shadow-xl transition-all"
+            className="w-full flex justify-center py-3 px-4 border border-transparent text-sm sm:text-base font-semibold rounded-xl text-white bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500 disabled:opacity-50 shadow-lg hover:shadow-xl transition-all"
           >
             {loading ? (
               <div className="flex items-center">

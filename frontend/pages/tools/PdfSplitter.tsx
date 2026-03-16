@@ -117,7 +117,7 @@ export default function PdfSplitter() {
   const selectedCount = pages.filter(p => p.selected).length;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-6 sm:py-8 px-3 sm:px-4">
       <div className="max-w-4xl mx-auto">
         {/* Header */}
         <div className="mb-8">
@@ -127,14 +127,14 @@ export default function PdfSplitter() {
             </svg>
             Back to Tools
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">PDF Splitter</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">PDF Splitter</h1>
           <p className="text-gray-600">Extract specific pages from your PDF document</p>
         </div>
 
         {!pdfFile ? (
           /* Upload Area */
           <div 
-            className="bg-white rounded-2xl shadow-lg p-12 border-2 border-dashed border-gray-300 hover:border-orange-400 transition-colors cursor-pointer text-center"
+            className="bg-white rounded-2xl shadow-lg p-6 sm:p-12 border-2 border-dashed border-gray-300 hover:border-orange-400 transition-colors cursor-pointer text-center"
             onClick={() => fileInputRef.current?.click()}
           >
             <div className="w-20 h-20 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -142,7 +142,7 @@ export default function PdfSplitter() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
               </svg>
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Upload PDF to Split</h3>
+            <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">Upload PDF to Split</h3>
             <p className="text-gray-500">Click or drag and drop your PDF file here</p>
             <input
               ref={fileInputRef}
@@ -155,7 +155,7 @@ export default function PdfSplitter() {
         ) : (
           <div className="space-y-6">
             {/* File Info */}
-            <div className="bg-white rounded-xl shadow p-4 flex items-center justify-between">
+            <div className="bg-white rounded-xl shadow p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
                   <svg className="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24">
@@ -180,7 +180,7 @@ export default function PdfSplitter() {
             </div>
 
             {/* Split Mode Tabs */}
-            <div className="bg-white rounded-xl shadow p-2 flex gap-2">
+            <div className="bg-white rounded-xl shadow p-2 flex gap-2 overflow-x-auto">
               {[
                 { id: 'select', label: 'Select Pages' },
                 { id: 'range', label: 'Page Range' },
@@ -189,7 +189,7 @@ export default function PdfSplitter() {
                 <button
                   key={mode.id}
                   onClick={() => setSplitMode(mode.id as typeof splitMode)}
-                  className={`flex-1 py-3 px-4 rounded-lg font-medium transition-colors ${
+                  className={`flex-1 min-w-[120px] py-3 px-4 rounded-lg font-medium transition-colors whitespace-nowrap ${
                     splitMode === mode.id
                       ? 'bg-orange-600 text-white'
                       : 'text-gray-600 hover:bg-gray-100'
@@ -217,7 +217,7 @@ export default function PdfSplitter() {
                     </button>
                   </div>
                 </div>
-                <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
+                <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2">
                   {pages.map(page => (
                     <button
                       key={page.pageNum}
@@ -237,7 +237,7 @@ export default function PdfSplitter() {
 
             {splitMode === 'range' && (
               <div className="bg-white rounded-xl shadow-lg p-6">
-                <div className="flex items-center gap-4 justify-center">
+                <div className="flex flex-col sm:flex-row items-center gap-4 justify-center">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">From Page</label>
                     <input
@@ -246,7 +246,7 @@ export default function PdfSplitter() {
                       max={pages.length}
                       value={rangeStart}
                       onChange={e => setRangeStart(Math.max(1, Math.min(pages.length, parseInt(e.target.value) || 1)))}
-                      className="w-24 px-4 py-2 border rounded-lg text-center text-lg"
+                      className="w-20 sm:w-24 px-3 sm:px-4 py-2 border rounded-lg text-center text-base sm:text-lg"
                     />
                   </div>
                   <span className="text-gray-400 mt-6">to</span>
@@ -258,7 +258,7 @@ export default function PdfSplitter() {
                       max={pages.length}
                       value={rangeEnd}
                       onChange={e => setRangeEnd(Math.max(rangeStart, Math.min(pages.length, parseInt(e.target.value) || 1)))}
-                      className="w-24 px-4 py-2 border rounded-lg text-center text-lg"
+                      className="w-20 sm:w-24 px-3 sm:px-4 py-2 border rounded-lg text-center text-base sm:text-lg"
                     />
                   </div>
                 </div>
@@ -286,7 +286,7 @@ export default function PdfSplitter() {
             <button
               onClick={extractPages}
               disabled={loading || (splitMode === 'select' && selectedCount === 0)}
-              className="w-full py-4 bg-orange-600 text-white rounded-xl hover:bg-orange-700 transition-colors font-semibold text-lg shadow-lg disabled:opacity-50"
+              className="w-full py-3 sm:py-4 bg-orange-600 text-white rounded-xl hover:bg-orange-700 transition-colors font-semibold text-base sm:text-lg shadow-lg disabled:opacity-50"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-3">

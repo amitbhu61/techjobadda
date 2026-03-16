@@ -1,0 +1,18 @@
+[Unit]
+Description=TechJobAdda Spring Boot Application
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/techjobadda
+ExecStart=/usr/bin/java -jar -Dspring.profiles.active=prod /opt/techjobadda/techjobadda-0.0.1-SNAPSHOT.jar
+EnvironmentFile=/etc/techjobadda/techjobadda.env
+Restart=always
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=techjobadda
+
+[Install]
+WantedBy=multi-user.target

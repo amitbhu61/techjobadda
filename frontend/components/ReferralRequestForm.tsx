@@ -203,9 +203,24 @@ export default function ReferralRequestForm({ job, onClose, onSuccess }: Referra
           </div>
         )}
 
+        {/* Contact Information Section */}
+        {result?.success && result?.isEligible && (
+          <div className="mx-6 mb-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <p className="text-sm font-medium text-blue-900 mb-2">Need Help?</p>
+            <p className="text-sm text-blue-700 mb-3">
+              For any questions about referrals, you can:
+            </p>
+            <ul className="text-sm text-blue-700 space-y-1 ml-4">
+              <li>• <a href="/contact" className="text-blue-600 hover:underline">Contact us</a> through our support team</li>
+              <li>• <a href="#" className="text-blue-600 hover:underline">Chat with us</a> for immediate assistance</li>
+              <li>• <a href="https://t.me/techjobadda" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Join our Telegram community</a> for updates and discussions</li>
+            </ul>
+          </div>
+        )}
+
         {/* Form */}
         {!result?.success && (
-          <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          <form onSubmit={handleSubmit} className="p-4 sm:p-6 space-y-4 [&_input]:text-sm sm:[&_input]:text-base [&_textarea]:text-sm sm:[&_textarea]:text-base [&_input]:min-h-[44px]">
             {/* Name */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
@@ -319,18 +334,18 @@ export default function ReferralRequestForm({ job, onClose, onSuccess }: Referra
             </div>
 
             {/* Submit Button */}
-            <div className="flex gap-3 pt-4">
+            <div className="flex flex-col sm:flex-row gap-3 pt-4">
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
+                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm sm:text-base"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 text-sm sm:text-base"
               >
                 {loading ? (
                   <>

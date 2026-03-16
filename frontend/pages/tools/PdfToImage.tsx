@@ -110,7 +110,7 @@ export default function PdfToImage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-8 px-4">
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 py-6 sm:py-8 px-3 sm:px-4">
       <div className="max-w-4xl mx-auto">
         {/* Hidden canvas for rendering */}
         <canvas ref={canvasRef} style={{ display: 'none' }} />
@@ -123,14 +123,14 @@ export default function PdfToImage() {
             </svg>
             Back to Tools
           </Link>
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">PDF to Image</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">PDF to Image</h1>
           <p className="text-gray-600">Convert PDF pages to high-quality images</p>
         </div>
 
         {!pdfFile ? (
           /* Upload Area */
           <div 
-            className="bg-white rounded-2xl shadow-lg p-12 border-2 border-dashed border-gray-300 hover:border-pink-400 transition-colors cursor-pointer text-center"
+            className="bg-white rounded-2xl shadow-lg p-6 sm:p-12 border-2 border-dashed border-gray-300 hover:border-pink-400 transition-colors cursor-pointer text-center"
             onClick={() => fileInputRef.current?.click()}
           >
             <div className="w-20 h-20 bg-pink-100 rounded-full flex items-center justify-center mx-auto mb-6">
@@ -138,7 +138,7 @@ export default function PdfToImage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
               </svg>
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Upload PDF</h3>
+            <h3 className="text-lg sm:text-xl font-semibold text-gray-900 mb-2">Upload PDF</h3>
             <p className="text-gray-500">Click or drag and drop your PDF file here</p>
             <input
               ref={fileInputRef}
@@ -151,7 +151,7 @@ export default function PdfToImage() {
         ) : (
           <div className="space-y-6">
             {/* File Info */}
-            <div className="bg-white rounded-xl shadow p-4 flex items-center justify-between">
+            <div className="bg-white rounded-xl shadow p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-0">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center">
                   <svg className="w-6 h-6 text-red-600" fill="currentColor" viewBox="0 0 24 24">
@@ -177,9 +177,9 @@ export default function PdfToImage() {
 
             {/* Options */}
             {convertedPages.length === 0 && (
-              <div className="bg-white rounded-xl shadow p-6">
+              <div className="bg-white rounded-xl shadow p-4 sm:p-6">
                 <h3 className="font-semibold text-gray-900 mb-4">Conversion Settings</h3>
-                <div className="grid grid-cols-2 gap-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Image Format</label>
                     <div className="flex gap-4">
@@ -226,7 +226,7 @@ export default function PdfToImage() {
               <button
                 onClick={convertToImages}
                 disabled={loading}
-                className="w-full py-4 bg-pink-600 text-white rounded-xl hover:bg-pink-700 transition-colors font-semibold text-lg shadow-lg disabled:opacity-50"
+                className="w-full py-3 sm:py-4 bg-pink-600 text-white rounded-xl hover:bg-pink-700 transition-colors font-semibold text-base sm:text-lg shadow-lg disabled:opacity-50"
               >
                 {loading ? (
                   <span className="flex items-center justify-center gap-3">
@@ -245,7 +245,7 @@ export default function PdfToImage() {
             {/* Results */}
             {convertedPages.length > 0 && (
               <div className="space-y-4">
-                <div className="flex justify-between items-center">
+                <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
                   <h3 className="text-lg font-semibold text-gray-900">Converted Images</h3>
                   <button
                     onClick={downloadAll}
@@ -257,7 +257,7 @@ export default function PdfToImage() {
                     Download All
                   </button>
                 </div>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
                   {convertedPages.map(page => (
                     <div key={page.pageNum} className="bg-white rounded-xl shadow overflow-hidden group">
                       <div className="relative aspect-[3/4] bg-gray-100">

@@ -200,8 +200,8 @@ const ATSScoreCard: React.FC<ATSScoreCardProps> = ({ resumeData, isScoreUnlocked
 
   return (
     <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
-      <div className="px-6 py-4 border-b bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50">
-        <h3 className="text-lg font-bold text-gray-900 flex items-center">
+      <div className="px-4 sm:px-6 py-4 border-b bg-gradient-to-r from-indigo-50 via-purple-50 to-pink-50">
+        <h3 className="text-base sm:text-lg font-bold text-gray-900 flex items-center">
           <div className="w-8 h-8 bg-gradient-to-r from-indigo-600 to-purple-600 rounded-lg flex items-center justify-center mr-3">
             <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -211,10 +211,10 @@ const ATSScoreCard: React.FC<ATSScoreCardProps> = ({ resumeData, isScoreUnlocked
         </h3>
       </div>
       
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {/* Score Display */}
         <div className="text-center mb-6 relative">
-          <div className={`text-7xl font-bold ${isScoreUnlocked ? getScoreColor(score) : 'text-gray-400'} transition-all duration-500`}>
+          <div className={`text-5xl sm:text-7xl font-bold ${isScoreUnlocked ? getScoreColor(score) : 'text-gray-400'} transition-all duration-500`}>
             {isScoreUnlocked ? score : (
               <span className="filter blur-lg select-none">{score}</span>
             )}
@@ -223,7 +223,7 @@ const ATSScoreCard: React.FC<ATSScoreCardProps> = ({ resumeData, isScoreUnlocked
           
           {!isScoreUnlocked && (
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="bg-white/90 backdrop-blur-sm px-6 py-4 rounded-xl shadow-lg border border-gray-200">
+              <div className="bg-white/90 backdrop-blur-sm px-4 sm:px-6 py-4 rounded-xl shadow-lg border border-gray-200 max-w-xs w-full mx-2">
                 <svg className="w-8 h-8 mx-auto text-indigo-600 mb-2" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
@@ -231,7 +231,7 @@ const ATSScoreCard: React.FC<ATSScoreCardProps> = ({ resumeData, isScoreUnlocked
                 <button
                   onClick={onUnlock}
                   disabled={isLoading}
-                  className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-medium text-sm hover:from-indigo-700 hover:to-purple-700 transition-all disabled:opacity-50 flex items-center mx-auto"
+                  className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-lg font-medium text-sm hover:from-indigo-700 hover:to-purple-700 transition-all disabled:opacity-50 flex items-center justify-center mx-auto w-full sm:w-auto"
                 >
                   {isLoading ? (
                     <>
@@ -272,8 +272,8 @@ const ATSScoreCard: React.FC<ATSScoreCardProps> = ({ resumeData, isScoreUnlocked
             <h4 className="font-semibold text-gray-800">Score Breakdown</h4>
             {breakdown.map((item, idx) => (
               <div key={idx} className="bg-gray-50 rounded-lg p-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="font-medium text-gray-700">{item.category}</span>
+                <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+                  <span className="font-medium text-gray-700 break-words">{item.category}</span>
                   <span className={`font-bold ${getScoreColor((item.score / item.max) * 100)}`}>
                     {item.score}/{item.max}
                   </span>
@@ -291,7 +291,7 @@ const ATSScoreCard: React.FC<ATSScoreCardProps> = ({ resumeData, isScoreUnlocked
                         <svg className="w-3 h-3 mr-1 mt-0.5 text-amber-500 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                           <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
                         </svg>
-                        {tip}
+                        <span className="break-words">{tip}</span>
                       </li>
                     ))}
                   </ul>
@@ -318,8 +318,8 @@ const InterviewPrepCard: React.FC<InterviewPrepCardProps> = ({ resumeData, isUnl
   
   return (
     <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
-      <div className="px-6 py-4 border-b bg-gradient-to-r from-emerald-50 via-teal-50 to-cyan-50">
-        <h3 className="text-lg font-bold text-gray-900 flex items-center">
+      <div className="px-4 sm:px-6 py-4 border-b bg-gradient-to-r from-emerald-50 via-teal-50 to-cyan-50">
+        <h3 className="text-base sm:text-lg font-bold text-gray-900 flex items-center">
           <div className="w-8 h-8 bg-gradient-to-r from-emerald-600 to-teal-600 rounded-lg flex items-center justify-center mr-3">
             <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -329,7 +329,7 @@ const InterviewPrepCard: React.FC<InterviewPrepCardProps> = ({ resumeData, isUnl
         </h3>
       </div>
       
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         {!isUnlocked ? (
           <div className="text-center py-8">
             <div className="w-16 h-16 mx-auto bg-gradient-to-r from-emerald-100 to-teal-100 rounded-full flex items-center justify-center mb-4">
@@ -344,7 +344,7 @@ const InterviewPrepCard: React.FC<InterviewPrepCardProps> = ({ resumeData, isUnl
             <button
               onClick={onUnlock}
               disabled={isLoading}
-              className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-lg font-medium text-sm hover:from-emerald-700 hover:to-teal-700 transition-all disabled:opacity-50 flex items-center mx-auto"
+              className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-lg font-medium text-sm hover:from-emerald-700 hover:to-teal-700 transition-all disabled:opacity-50 flex items-center justify-center mx-auto w-full sm:w-auto"
             >
               {isLoading ? (
                 <>
@@ -1317,7 +1317,7 @@ const ResumeBuilder: React.FC = () => {
         </div>
       </header>
     {/* Build a full-width responsive component for resume templates */}
-      <main className="max-w-7xl mx-auto py-12 px-4 sm:px-8 lg:px-12 print:max-w-none print:p-0 print:m-0">
+      <main className="max-w-7xl mx-auto py-8 sm:py-12 px-3 sm:px-8 lg:px-12 print:max-w-none print:p-0 print:m-0">
         <div className="space-y-12 print:space-y-0">{/* MAIN CONTAINER START */}
           {/* ACTION BUTTONS BAR - Top */}
           <div className="w-full max-w-6xl mx-auto no-print">
@@ -1546,10 +1546,10 @@ const ResumeBuilder: React.FC = () => {
 
             {/* Active Section Form CARD */}
             <div className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden">
-              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-8 py-6 border-b border-gray-200">
+              <div className="bg-gradient-to-r from-blue-50 to-indigo-50 px-4 sm:px-8 py-5 sm:py-6 border-b border-gray-200">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-2xl font-bold text-gray-900 capitalize flex items-center">
+                    <h2 className="text-xl sm:text-2xl font-bold text-gray-900 capitalize flex items-center">
                       <div className="w-8 h-8 bg-gradient-to-r from-blue-600 to-indigo-700 rounded-lg flex items-center justify-center mr-3">
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
@@ -1569,7 +1569,7 @@ const ResumeBuilder: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="p-8">{/* FORM BODY START */}
+              <div className="p-4 sm:p-8 [&_input]:text-sm sm:[&_input]:text-base [&_select]:text-sm sm:[&_select]:text-base [&_textarea]:text-sm sm:[&_textarea]:text-base [&_input]:min-h-[44px] [&_select]:min-h-[44px] [&_textarea]:leading-relaxed">{/* FORM BODY START */}
 
                 {/* Personal Section */}
                 {activeSection === 'personal' && (
@@ -2696,9 +2696,9 @@ const ResumeBuilder: React.FC = () => {
               )}
 
               {/* Navigation Buttons */}
-              <div className="flex justify-between pt-6 border-t border-gray-200">
+              <div className="flex flex-col sm:flex-row justify-between gap-3 sm:gap-0 pt-6 border-t border-gray-200">
                 <button
-                  className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors"
+                  className="px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50 transition-colors w-full sm:w-auto"
                   onClick={() => {
                     const idx = sections.findIndex(s => s.id === activeSection);
                     if (idx > 0) setActiveSection(sections[idx - 1].id);
@@ -2708,15 +2708,22 @@ const ResumeBuilder: React.FC = () => {
                   Previous
                 </button>
                 <button
-                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
+                  className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors disabled:opacity-60 disabled:cursor-not-allowed w-full sm:w-auto"
                   onClick={() => {
                     const idx = sections.findIndex(s => s.id === activeSection);
-                    if (idx < sections.length - 1) setActiveSection(sections[idx + 1].id);
+                    if (idx < sections.length - 1) {
+                      setActiveSection(sections[idx + 1].id);
+                      return;
+                    }
+
+                    handleDownloadPDF();
 
                   }}
-                  disabled={sections.findIndex(s => s.id === activeSection) === sections.length - 1}
+                  disabled={sections.findIndex(s => s.id === sections[sections.length - 1].id) === sections.findIndex(s => s.id === activeSection) && isGenerating}
                 >
-                  Next
+                  {sections.findIndex(s => s.id === activeSection) === sections.length - 1
+                    ? (isGenerating ? 'Generating...' : 'Download PDF')
+                    : 'Next'}
                 </button>
               </div>
             </div>{/* Active Section Form CARD END */}
@@ -2887,8 +2894,8 @@ const ResumeBuilder: React.FC = () => {
               <p className="text-gray-600">See how your resume will look in print</p>
             </div>
             {/* Live Preview Card */}
-            <div id="resume-preview" className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden max-w-7xl mx-auto print:overflow-visible print:border-none print:shadow-none print:rounded-none print:max-w-none print:w-auto">
-                <div className="flex justify-center py-8 bg-gray-50 print:bg-white print:p-0 print:block">
+            <div id="resume-preview" className="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-x-auto overflow-y-hidden max-w-7xl mx-auto print:overflow-visible print:border-none print:shadow-none print:rounded-none print:max-w-none print:w-auto">
+              <div className="flex justify-center py-6 sm:py-8 bg-gray-50 print:bg-white print:p-0 print:block min-w-max">
                   <div
                     id="resume-pdf-content"
                     ref={resumeRef}
@@ -2916,16 +2923,16 @@ const ResumeBuilder: React.FC = () => {
 
           {/* TOOLS POPUP MODAL - AFTER DOWNLOAD */}
           {showToolsPopup && currentPopupTool && (
-            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[1000] p-4">
-              <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full overflow-hidden animate-in fade-in slide-in-from-center">
+            <div className="fixed inset-0 bg-black/50 flex items-end sm:items-center justify-center z-[1000] p-2 sm:p-4">
+              <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-hidden animate-in fade-in slide-in-from-center flex flex-col">
                 {/* Header */}
-                <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-6 text-white flex justify-between items-center">
-                  <h2 className="text-2xl font-bold">
+                <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-4 sm:p-6 text-white flex justify-between items-center gap-4">
+                  <h2 className="text-lg sm:text-2xl font-bold leading-tight">
                     {currentPopupTool === 'ats' ? 'ATS Score Analysis' : 'Interview Prep Questions'}
                   </h2>
                   <button
                     onClick={() => setShowToolsPopup(false)}
-                    className="text-white/80 hover:text-white"
+                    className="text-white/80 hover:text-white p-1"
                   >
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -2934,7 +2941,7 @@ const ResumeBuilder: React.FC = () => {
                 </div>
 
                 {/* Content */}
-                <div className="p-8">
+                <div className="p-4 sm:p-8 overflow-y-auto">
                   {currentPopupTool === 'ats' ? (
                     <>
                       <div className="mb-6">
@@ -2958,7 +2965,7 @@ const ResumeBuilder: React.FC = () => {
                                 📺 Watch a short 30-second ad to unlock your personalized ATS Score analysis
                               </p>
                             </div>
-                            <div className="flex gap-4">
+                            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                               <button
                                 onClick={() => {
                                   // Simulate watching ad
@@ -3009,7 +3016,7 @@ const ResumeBuilder: React.FC = () => {
                                 📺 Watch a short 30-second ad to unlock personalized interview questions
                               </p>
                             </div>
-                            <div className="flex gap-4">
+                            <div className="flex flex-col sm:flex-row gap-3 sm:gap-4">
                               <button
                                 onClick={() => {
                                   // Simulate watching ad
@@ -3039,17 +3046,17 @@ const ResumeBuilder: React.FC = () => {
                 </div>
 
                 {/* Footer Navigation */}
-                <div className="bg-gray-50 px-8 py-4 flex justify-between items-center border-t border-gray-200">
+                <div className="bg-gray-50 px-4 sm:px-8 py-4 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3 border-t border-gray-200">
                   <button
                     onClick={() => setShowToolsPopup(false)}
-                    className="text-gray-600 hover:text-gray-900 font-medium"
+                    className="text-gray-600 hover:text-gray-900 font-medium text-left"
                   >
                     Close
                   </button>
                   {hasWatchedATSAd && currentPopupTool === 'ats' && (
                     <button
                       onClick={() => setCurrentPopupTool('interview')}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium"
+                      className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium w-full sm:w-auto"
                     >
                       Next: Interview Questions →
                     </button>
@@ -3057,7 +3064,7 @@ const ResumeBuilder: React.FC = () => {
                   {hasWatchedInterviewAd && currentPopupTool === 'interview' && (
                     <button
                       onClick={() => setShowToolsPopup(false)}
-                      className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+                      className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium w-full sm:w-auto"
                     >
                       Done! ✓
                     </button>

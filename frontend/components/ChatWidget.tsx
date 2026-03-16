@@ -304,7 +304,7 @@ export default function ChatWidget() {
               </div>
             ) : !user ? (
               /* Login/Signup Prompt */
-              <div className="p-6">
+              <div className="p-4 sm:p-6 [&_input]:text-sm sm:[&_input]:text-base [&_input]:min-h-[44px]">
                 <div className="text-center mb-6">
                   <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
                     <svg className="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -385,7 +385,7 @@ export default function ChatWidget() {
           ) : (
             /* Chat Messages */
               <>
-                <div className="h-80 overflow-y-auto p-4 space-y-3 bg-gray-50">
+                <div className="h-72 sm:h-80 overflow-y-auto p-3 sm:p-4 space-y-3 bg-gray-50">
                 {messages.length === 0 && (
                   <div className="text-center text-gray-500 text-sm py-8">
                     Loading messages...
@@ -397,7 +397,7 @@ export default function ChatWidget() {
                     className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
                     <div
-                      className={`max-w-[80%] px-4 py-2 rounded-2xl ${
+                      className={`max-w-[88%] sm:max-w-[80%] px-3 sm:px-4 py-2 rounded-2xl ${
                         msg.sender === 'user'
                           ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-br-md'
                           : 'bg-white text-gray-800 shadow-sm border border-gray-100 rounded-bl-md'
@@ -414,7 +414,7 @@ export default function ChatWidget() {
               </div>
 
               {/* Message Input */}
-              <form onSubmit={sendMessage} className="p-4 border-t border-gray-200 bg-white">
+              <form onSubmit={sendMessage} className="p-3 sm:p-4 border-t border-gray-200 bg-white [&_input]:text-sm sm:[&_input]:text-base [&_input]:min-h-[44px]">
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -426,7 +426,7 @@ export default function ChatWidget() {
                   <button
                     type="submit"
                     disabled={!newMessage.trim()}
-                    className="w-10 h-10 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-full flex items-center justify-center hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50"
+                    className="w-11 h-11 sm:w-10 sm:h-10 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-full flex items-center justify-center hover:from-blue-700 hover:to-indigo-700 transition-all disabled:opacity-50"
                   >
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />

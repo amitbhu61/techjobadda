@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Environment files (contain secrets) ###
+.env
+.env.local
+deploy/aws/techjobadda.env.example

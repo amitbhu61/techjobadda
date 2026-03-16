@@ -198,12 +198,12 @@ export default function Jobs() {
             <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-purple-400/10 rounded-full mix-blend-multiply filter blur-xl animate-pulse delay-75"></div>
           </div>
           
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-20">
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
             <div className="text-center animate-fade-in">
-              <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6 tracking-tight">
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 tracking-tight">
                 Find Your <span className="bg-gradient-to-r from-yellow-300 to-orange-300 bg-clip-text text-transparent">Dream Job</span>
               </h1>
-              <p className="text-xl md:text-2xl text-blue-100 mb-8 max-w-3xl mx-auto leading-relaxed">
+              <p className="text-base sm:text-xl md:text-2xl text-blue-100 mb-6 sm:mb-8 max-w-3xl mx-auto leading-relaxed px-2">
                 Discover thousands of opportunities from top companies worldwide. Your next career move starts here.
               </p>
               
@@ -217,7 +217,7 @@ export default function Jobs() {
                     <input
                       type="text"
                       placeholder="Job title, keywords, or company"
-                      className="w-full pl-12 pr-4 py-4 text-gray-900 bg-gray-50 border-0 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-lg"
+                      className="w-full pl-12 pr-4 py-3 sm:py-4 text-gray-900 bg-gray-50 border-0 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-base sm:text-lg"
                       value={filters.search}
                       onChange={(e) => handleFilterChange('search', e.target.value)}
                     />
@@ -230,14 +230,14 @@ export default function Jobs() {
                     <input
                       type="text"
                       placeholder="Location"
-                      className="w-full pl-12 pr-4 py-4 text-gray-900 bg-gray-50 border-0 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-lg"
+                      className="w-full pl-12 pr-4 py-3 sm:py-4 text-gray-900 bg-gray-50 border-0 rounded-xl focus:ring-2 focus:ring-blue-500 focus:bg-white transition-all text-base sm:text-lg"
                       value={filters.location}
                       onChange={(e) => handleFilterChange('location', e.target.value)}
                     />
                   </div>
                   <button
                     onClick={fetchJobs}
-                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-lg"
+                    className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 sm:py-4 px-6 sm:px-8 rounded-xl transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5 text-base sm:text-lg"
                   >
                     Search Jobs
                   </button>
@@ -247,13 +247,13 @@ export default function Jobs() {
           </div>
         </div>
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
           {/* Filter Section */}
           <div className="bg-white rounded-2xl shadow-lg mb-8 overflow-hidden">
-            <div className="p-6 border-b border-gray-200">
+            <div className="p-4 sm:p-6 border-b border-gray-200">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="flex items-center gap-4">
-                  <h2 className="text-xl font-bold text-gray-900">
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                  <h2 className="text-lg sm:text-xl font-bold text-gray-900 leading-tight">
                     {totalJobs} Jobs, Click on next to explore more job
                   </h2>
                   <button
@@ -294,7 +294,7 @@ export default function Jobs() {
 
             {/* Advanced Filters */}
             {showFilters && (
-              <div className="p-6 bg-gray-50 border-t border-gray-200">
+              <div className="p-4 sm:p-6 bg-gray-50 border-t border-gray-200">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-2">Company</label>
