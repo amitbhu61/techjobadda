@@ -391,7 +391,8 @@ function useResumeAutosave(resumeData: ResumeData, setResumeData: (data: ResumeD
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (saved) {
-        setResumeData(JSON.parse(saved));
+        const raw = JSON.parse(saved);
+        setResumeData(normalizeImportedJSON(raw));
        toast.success('Loaded saved resume data.');
       }
     } catch {
@@ -430,6 +431,194 @@ function exportResumeJSON(resumeData: ResumeData) {
   notifySuccess('Resume exported as JSON.');
 }
 
+function normalizeImportedJSON(raw: any): ResumeData {
+  // Helper: coerce any value to a trimmed string
+  const toStr = (v: any): string => {
+    if (v == null) return '';
+    if (typeof v === 'string') return v.trim();
+    if (typeof v === 'number' || typeof v === 'boolean') return String(v);
+    if (Array.isArray(v)) return v.filter(Boolean).map(x => (typeof x === 'string' ? x : String(x))).join(', ');
+    if (typeof v === 'object') {
+      // Handle { city, region } or { text } or { value } patterns
+      if (v.text) return String(v.text).trim();
+      if (v.value) return String(v.value).trim();
+      if (v.city || v.region) return [v.city, v.region, v.country].filter(Boolean).join(', ');
+      if (v.address) return String(v.address).trim();
+    }
+    return '';
+  };
+
+  // Helper: pick first truthy value from a list of keys, coercing to string
+  const pick = (obj: any, ...keys: string[]): string => {
+    if (!obj) return '';
+    for (const k of keys) {
+      const val = toStr(obj[k]);
+      if (val) return val;
+    }
+    return '';
+  };
+
+  let idCounter = Date.now();
+  const uid = () => String(idCounter++);
+
+  // Ensure arrays are actually arrays
+  const toArr = (v: any) => (Array.isArray(v) ? v : []);
+
+  // Resolve personalInfo — may be top-level or nested under many possible keys
+  const pi =
+    raw.personalInfo || raw.personal_info || raw.personal || raw.contact ||
+    raw.contactInfo || raw.contact_info || raw.personalDetails || raw.personal_details ||
+    raw.basics || raw.info || raw.header || raw.bio_data || raw.bioData ||
+    raw;
+
+  const firstName = pick(pi, 'firstName', 'first_name', 'firstname', 'givenName');
+  const lastName = pick(pi, 'lastName', 'last_name', 'lastname', 'familyName', 'surname');
+  const fullName =
+    pick(pi, 'fullName', 'full_name', 'name', 'fullname', 'candidateName', 'label') ||
+    (firstName || lastName ? `${firstName} ${lastName}`.trim() : '');
+
+  // Handle LinkedIn/GitHub from profiles array (JSON Resume standard)
+  let linkedIn = pick(pi, 'linkedIn', 'linkedin', 'linkedInUrl', 'linkedin_url', 'linkedinProfile');
+  let github = pick(pi, 'github', 'githubUrl', 'github_url', 'githubProfile');
+  const profiles = toArr(pi.profiles);
+  if (!linkedIn) {
+    const lp = profiles.find((p: any) => /linkedin/i.test(p?.network || p?.platform || ''));
+    if (lp) linkedIn = toStr(lp.url || lp.username || '');
+  }
+  if (!github) {
+    const gp = profiles.find((p: any) => /github/i.test(p?.network || p?.platform || ''));
+    if (gp) github = toStr(gp.url || gp.username || '');
+  }
+
+  const personalInfo = {
+    fullName,
+    email:        pick(pi, 'email', 'emailAddress', 'email_address', 'mail'),
+    phone:        pick(pi, 'phone', 'phoneNumber', 'phone_number', 'mobile', 'tel', 'telephone', 'contact'),
+    address:      pick(pi, 'address', 'location', 'city', 'cityState', 'region', 'area'),
+    profession:   pick(pi, 'profession', 'title', 'jobTitle', 'job_title', 'headline', 'role', 'designation', 'label'),
+    github,
+    linkedIn,
+    profileImage: pick(pi, 'profileImage', 'profile_image', 'avatar', 'photo', 'image', 'picture'),
+  };
+
+  // Summary: look at root, inside personalInfo container, and inside `basics`
+  const summary =
+    pick(raw, 'summary', 'objective', 'profile', 'about', 'bio', 'professionalSummary', 'professional_summary', 'careerObjective', 'career_objective') ||
+    pick(pi, 'summary', 'objective', 'about', 'bio');
+
+  // Normalize experience entries
+  const normalizeExperience = (arr: any[]) =>
+    arr.map((e: any) => ({
+      id:          e.id || uid(),
+      company:     pick(e, 'company', 'companyName', 'company_name', 'employer', 'organization', 'organisation', 'name'),
+      position:    pick(e, 'position', 'role', 'title', 'jobTitle', 'job_title', 'designation'),
+      startDate:   pick(e, 'startDate', 'start_date', 'from', 'startYear', 'start', 'startedOn'),
+      endDate:     pick(e, 'endDate', 'end_date', 'to', 'endYear', 'end', 'endedOn'),
+      current:     !!(e.current || e.isCurrent || e.is_current || e.present),
+      description: pick(e, 'description', 'responsibilities', 'summary', 'details', 'duties', 'desc', 'highlights'),
+      location:    pick(e, 'location', 'city', 'address', 'place'),
+    }));
+
+  // Normalize education entries
+  const normalizeEducation = (arr: any[]) =>
+    arr.map((e: any) => ({
+      id:          e.id || uid(),
+      institution: pick(e, 'institution', 'school', 'university', 'college', 'institute', 'schoolName', 'school_name', 'name'),
+      degree:      pick(e, 'degree', 'qualification', 'program', 'degreeName', 'degree_name', 'level', 'studyType'),
+      field:       pick(e, 'field', 'fieldOfStudy', 'field_of_study', 'major', 'specialization', 'branch', 'stream', 'course', 'area'),
+      startDate:   pick(e, 'startDate', 'start_date', 'from', 'startYear', 'start'),
+      endDate:     pick(e, 'endDate', 'end_date', 'to', 'endYear', 'end', 'graduationYear', 'graduation_year', 'year'),
+      gpa:         pick(e, 'gpa', 'grade', 'cgpa', 'percentage', 'score', 'marks'),
+    }));
+
+  // Normalize project entries
+  const normalizeProjects = (arr: any[]) =>
+    arr.map((p: any) => ({
+      id:           p.id || uid(),
+      name:         pick(p, 'name', 'title', 'projectName', 'project_name'),
+      description:  pick(p, 'description', 'summary', 'details', 'desc', 'overview', 'highlights'),
+      technologies: pick(p, 'technologies', 'tech', 'techStack', 'tech_stack', 'tools', 'stack', 'skills', 'keywords'),
+      link:         pick(p, 'link', 'url', 'projectUrl', 'project_url', 'github', 'demo', 'liveUrl'),
+    }));
+
+  // Normalize certification entries
+  const normalizeCertifications = (arr: any[]) =>
+    arr.map((c: any) => ({
+      id:           c.id || uid(),
+      name:         pick(c, 'name', 'title', 'certName', 'cert_name', 'certification', 'certificateName'),
+      year:         pick(c, 'year', 'date', 'issueDate', 'issue_date', 'completionDate', 'completed'),
+      organization: pick(c, 'organization', 'issuer', 'issuedBy', 'issued_by', 'provider', 'institution', 'org'),
+    }));
+
+  // Normalize language entries
+  const normalizeLanguages = (arr: any[]) =>
+    arr.map((l: any) => {
+      if (typeof l === 'string') return { name: l.trim(), proficiency: '' };
+      return {
+        name:        pick(l, 'name', 'language', 'lang'),
+        proficiency: pick(l, 'proficiency', 'level', 'fluency', 'skill'),
+      };
+    });
+
+  // Normalize skills — handles strings, {name}, and JSON Resume {name, keywords[]} format
+  const normalizeSkills = (arr: any[]) => {
+    const result: { name: string }[] = [];
+    for (const s of arr) {
+      if (typeof s === 'string' && s.trim()) {
+        result.push({ name: s.trim() });
+      } else if (typeof s === 'object' && s) {
+        // If item has keywords array (JSON Resume format), expand them
+        const kw = toArr(s.keywords);
+        if (kw.length) {
+          for (const k of kw) {
+            const v = typeof k === 'string' ? k.trim() : '';
+            if (v) result.push({ name: v });
+          }
+        } else {
+          const v = (s.name || s.skill || s.title || '').toString().trim();
+          if (v) result.push({ name: v });
+        }
+      }
+    }
+    return result;
+  };
+
+  // Normalize soft skills to string[]
+  const normalizeSoftSkills = (arr: any[]) =>
+    arr.map((s: any) => {
+      if (typeof s === 'string') return s.trim();
+      if (typeof s === 'object' && s) return (s.name || s.skill || '').toString().trim();
+      return '';
+    }).filter(Boolean);
+
+  const expRaw = toArr(raw.experience || raw.workExperience || raw.work_experience || raw.jobs || raw.work);
+  const eduRaw = toArr(raw.education || raw.educations || raw.academicBackground);
+  const projRaw = toArr(raw.projects || raw.project);
+  const certRaw = toArr(raw.certifications || raw.certificates || raw.certification);
+  const langRaw = toArr(raw.languages || raw.language);
+  const skillsRaw = toArr(raw.skills || raw.technicalSkills || raw.technical_skills || raw.hardSkills || raw.hard_skills);
+  const softRaw = toArr(raw.softSkills || raw.soft_skills || raw.interpersonalSkills);
+
+  return {
+    personalInfo,
+    summary,
+    experience:     normalizeExperience(expRaw),
+    education:      normalizeEducation(eduRaw),
+    skills:         normalizeSkills(skillsRaw),
+    softSkills:     normalizeSoftSkills(softRaw),
+    hardSkills:     toArr(raw.hardSkills || raw.hard_skills),
+    projects:       normalizeProjects(projRaw),
+    certifications: normalizeCertifications(certRaw),
+    hobbies:        pick(raw, 'hobbies', 'interests', 'hobby'),
+    languages:      normalizeLanguages(langRaw),
+    socialMedia: {
+      linkedin:  pick(raw.socialMedia || raw.social_media || raw.social || {}, 'linkedin', 'linkedIn') ||
+                 personalInfo.linkedIn,
+      instagram: pick(raw.socialMedia || raw.social_media || raw.social || {}, 'instagram'),
+    },
+  };
+}
+
 function importResumeJSON(setResumeData: (data: ResumeData) => void) {
   const input = document.createElement('input');
   input.type = 'file';
@@ -440,7 +629,8 @@ function importResumeJSON(setResumeData: (data: ResumeData) => void) {
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const data = JSON.parse(reader.result as string);
+        const raw = JSON.parse(reader.result as string);
+        const data = normalizeImportedJSON(raw);
         setResumeData(data);
         notifySuccess('Resume imported successfully.');
       } catch {
@@ -581,17 +771,19 @@ const ResumeBuilder: React.FC = () => {
     return (tpl?.component as React.FC<{ resumeData: ResumeData }>) || null;
   }, [resumeTemplate]);
 
-  const [resumeData, setResumeData] = useState<ResumeData>({
-    personalInfo: {
-      fullName: '',
-      email: '',
-      phone: '',
-      address: '',
-      profession: '',
-      github: '',
-      linkedIn: '',
-      profileImage: '',
-    },
+  const defaultPersonalInfo = {
+    fullName: '',
+    email: '',
+    phone: '',
+    address: '',
+    profession: '',
+    github: '',
+    linkedIn: '',
+    profileImage: '',
+  };
+
+  const [resumeDataRaw, setResumeDataRaw] = useState<ResumeData>({
+    personalInfo: { ...defaultPersonalInfo },
     summary: '',
     experience: [],
     education: [],
@@ -608,6 +800,24 @@ const ResumeBuilder: React.FC = () => {
     },
   });
 
+  // Ensure personalInfo is always defined (guard against bad imports/restores)
+  const resumeData: ResumeData = React.useMemo(() => ({
+    ...resumeDataRaw,
+    personalInfo: { ...defaultPersonalInfo, ...resumeDataRaw.personalInfo },
+    skills: Array.isArray(resumeDataRaw.skills) ? resumeDataRaw.skills : [],
+    softSkills: Array.isArray(resumeDataRaw.softSkills) ? resumeDataRaw.softSkills : [],
+    experience: Array.isArray(resumeDataRaw.experience) ? resumeDataRaw.experience : [],
+    education: Array.isArray(resumeDataRaw.education) ? resumeDataRaw.education : [],
+    projects: Array.isArray(resumeDataRaw.projects) ? resumeDataRaw.projects : [],
+    certifications: Array.isArray(resumeDataRaw.certifications) ? resumeDataRaw.certifications : [],
+    languages: Array.isArray(resumeDataRaw.languages) ? resumeDataRaw.languages : [],
+    socialMedia: {
+      linkedin: resumeDataRaw.socialMedia?.linkedin ?? '',
+      instagram: resumeDataRaw.socialMedia?.instagram ?? '',
+    },
+  }), [resumeDataRaw]);
+  const setResumeData = setResumeDataRaw;
+
   const [skillInput, setSkillInput] = useState('');
   const [filteredSkills, setFilteredSkills] = useState<ReturnType<typeof getSkillSuggestions>>([]);
   const [softSkillsInput, setSoftSkillsInput] = useState(''); // single soft skill term now
@@ -621,7 +831,8 @@ const ResumeBuilder: React.FC = () => {
   useResumeAutosave(resumeData, setResumeData);
 
   // Utility: always keep skills as { name: string }
-  const toSkillObjects = (arr: any[]): { name: string }[] => {
+  const toSkillObjects = (arr: any): { name: string }[] => {
+    if (!Array.isArray(arr)) return [];
     const seen = new Set<string>();
     return arr
       .map(s => {
@@ -823,10 +1034,12 @@ const ResumeBuilder: React.FC = () => {
 
   // --- Merge soft + technical skills ONLY for rendering / PDF (do not alter stored technical vs soft separation)
   const mergedSkillsForRender = React.useMemo(() => {
-    const tech = (resumeData.skills || []).map((s: any) =>
+    const skillsArr = Array.isArray(resumeData.skills) ? resumeData.skills : [];
+    const softArr = Array.isArray(resumeData.softSkills) ? resumeData.softSkills : [];
+    const tech = skillsArr.map((s: any) =>
       typeof s === 'string' ? s.trim() : (s?.name || '').trim()
     ).filter(Boolean);
-    const soft = (resumeData.softSkills || []).map(s => s.trim()).filter(Boolean);
+    const soft = softArr.map((s: any) => (typeof s === 'string' ? s.trim() : '')).filter(Boolean);
     const seen = new Set<string>();
     const merged: string[] = [];
     [...tech, ...soft].forEach(s => {
