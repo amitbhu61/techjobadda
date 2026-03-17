@@ -26,7 +26,7 @@ export default function TermsOfService() {
               Acceptance of Terms
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              By accessing and using CareerAdda ("the Service"), you accept and agree to be bound by these Terms of Service. 
+              By accessing and using Tech Career Adda ("the Service"), you accept and agree to be bound by these Terms of Service. 
               If you do not agree to these terms, please do not use our services.
             </p>
           </section>
@@ -39,7 +39,7 @@ export default function TermsOfService() {
               Description of Services
             </h2>
             <div className="text-gray-600 leading-relaxed space-y-4">
-              <p>CareerAdda provides the following services:</p>
+              <p>Tech Career Adda provides the following services:</p>
               <ul className="list-disc list-inside space-y-2 ml-4">
                 <li><strong>Job Listings:</strong> Browse and apply for tech job opportunities</li>
                 <li><strong>Resume Builder:</strong> Create professional resumes with our free tool</li>
@@ -122,8 +122,8 @@ export default function TermsOfService() {
               Intellectual Property
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              All content, features, and functionality of CareerAdda, including but not limited to text, graphics, 
-              logos, and software, are the exclusive property of Tech Job Adda and are protected by copyright, 
+              All content, features, and functionality of Tech Career Adda, including but not limited to text, graphics, 
+              logos, and software, are the exclusive property of Tech Career Adda and are protected by copyright, 
               trademark, and other intellectual property laws.
             </p>
           </section>
@@ -166,7 +166,7 @@ export default function TermsOfService() {
               Limitation of Liability
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              To the maximum extent permitted by law, Tech Job Adda shall not be liable for any indirect, incidental, 
+              To the maximum extent permitted by law, Tech Career Adda shall not be liable for any indirect, incidental, 
               special, consequential, or punitive damages resulting from your use of the Service.
             </p>
           </section>

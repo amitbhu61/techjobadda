@@ -18,6 +18,7 @@ export default function PrivacyPolicy() {
         {/* Content */}
         <div className="bg-white rounded-2xl shadow-lg p-8 md:p-12 space-y-8">
           
+          {/* 1 */}
           <section>
             <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center">
               <span className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
@@ -26,11 +27,12 @@ export default function PrivacyPolicy() {
               Introduction
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              Welcome to CareerAdda. We respect your privacy and are committed to protecting your personal data. 
-              This privacy policy explains how we collect, use, and safeguard your information when you use our website and services.
+              Welcome to <strong>TechCareerAdda</strong>. We respect your privacy and are committed to protecting your personal data. 
+              This Privacy Policy explains how we collect, use, and safeguard your information when you use our website and services.
             </p>
           </section>
 
+          {/* 2 */}
           <section>
             <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center">
               <span className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
@@ -41,14 +43,15 @@ export default function PrivacyPolicy() {
             <div className="text-gray-600 leading-relaxed space-y-4">
               <p>We may collect and process the following types of information:</p>
               <ul className="list-disc list-inside space-y-2 ml-4">
-                <li><strong>Account Information:</strong> Name, email address, password when you register</li>
-                <li><strong>Profile Data:</strong> Resume information, skills, work experience you provide</li>
-                <li><strong>Usage Data:</strong> How you interact with our website, pages visited, features used</li>
-                <li><strong>Device Information:</strong> Browser type, IP address, device type for analytics</li>
+                <li><strong>Account Information:</strong> Name, email address, and login credentials when you register</li>
+                <li><strong>Profile Data:</strong> Resume details, skills, education, and work experience you choose to provide</li>
+                <li><strong>Usage Data:</strong> Pages visited, features used, and interactions with our platform</li>
+                <li><strong>Device Information:</strong> Browser type, device type, and IP address used for analytics and security</li>
               </ul>
             </div>
           </section>
 
+          {/* 3 */}
           <section>
             <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center">
               <span className="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center mr-3">
@@ -64,17 +67,18 @@ export default function PrivacyPolicy() {
                   </svg>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-green-800 mb-2">100% Browser-Based Processing</h3>
+                  <h3 className="font-semibold text-green-800 mb-2">Browser-Based Processing</h3>
                   <p className="text-green-700">
-                    Our Resume Builder and PDF Tools process all your files directly in your browser. 
-                    Your documents <strong>never leave your device</strong> and are <strong>never uploaded to our servers</strong>. 
-                    This ensures complete privacy and security for your sensitive information.
+                    Many of our tools, including parts of the Resume Builder and PDF utilities, process files directly in your browser when possible. 
+                    In such cases, your documents remain on your device. If you choose to save your resume or profile to your account, 
+                    that information may be securely stored on our servers to provide the service.
                   </p>
                 </div>
               </div>
             </div>
           </section>
 
+          {/* 4 */}
           <section>
             <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center">
               <span className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
@@ -86,14 +90,15 @@ export default function PrivacyPolicy() {
               <p>We use the information we collect to:</p>
               <ul className="list-disc list-inside space-y-2 ml-4">
                 <li>Provide and maintain our services</li>
-                <li>Send you job alerts and career opportunities matching your profile</li>
+                <li>Send job alerts and career opportunities based on your profile</li>
                 <li>Improve and personalize your experience on our platform</li>
-                <li>Communicate with you about updates, features, and support</li>
+                <li>Communicate updates, features, or support information</li>
                 <li>Analyze usage patterns to enhance our services</li>
               </ul>
             </div>
           </section>
 
+          {/* 5 */}
           <section>
             <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center">
               <span className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
@@ -102,12 +107,13 @@ export default function PrivacyPolicy() {
               Data Security
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              We implement appropriate security measures to protect your personal information against unauthorized access, 
-              alteration, disclosure, or destruction. However, no method of transmission over the Internet is 100% secure, 
-              and we cannot guarantee absolute security.
+              We implement reasonable technical and organizational measures to protect your personal data against 
+              unauthorized access, alteration, disclosure, or destruction. However, no internet transmission or 
+              electronic storage method is completely secure.
             </p>
           </section>
 
+          {/* 6 */}
           <section>
             <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center">
               <span className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
@@ -116,11 +122,13 @@ export default function PrivacyPolicy() {
               Cookies & Tracking
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              We use cookies and similar tracking technologies to enhance your browsing experience, 
-              remember your preferences, and gather analytics data. You can control cookie settings through your browser preferences.
+              We use cookies and similar technologies to improve website functionality, remember user preferences, 
+              and analyze traffic. Third-party services such as analytics providers or advertising networks may 
+              also use cookies in accordance with their own policies.
             </p>
           </section>
 
+          {/* 7 */}
           <section>
             <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center">
               <span className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
@@ -129,17 +137,18 @@ export default function PrivacyPolicy() {
               Your Rights
             </h2>
             <div className="text-gray-600 leading-relaxed space-y-4">
-              <p>You have the right to:</p>
+              <p>You may have the right to:</p>
               <ul className="list-disc list-inside space-y-2 ml-4">
-                <li>Access your personal data</li>
-                <li>Correct inaccurate data</li>
-                <li>Request deletion of your data</li>
-                <li>Object to processing of your data</li>
-                <li>Export your data in a portable format</li>
+                <li>Access personal data we hold about you</li>
+                <li>Request correction of inaccurate data</li>
+                <li>Request deletion of your personal information</li>
+                <li>Object to certain types of data processing</li>
+                <li>Request a copy of your data in a portable format</li>
               </ul>
             </div>
           </section>
 
+          {/* 8 */}
           <section>
             <h2 className="text-2xl font-semibold text-gray-900 mb-4 flex items-center">
               <span className="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
@@ -148,11 +157,11 @@ export default function PrivacyPolicy() {
               Contact Us
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              If you have any questions about this Privacy Policy, please contact us at:
+              If you have any questions about this Privacy Policy, please contact us:
             </p>
             <div className="mt-4 bg-gray-50 rounded-xl p-4">
               <p className="text-gray-700">
-                <strong>Email:</strong> privacy@techjobadda.com<br />
+                <strong>Email:</strong> privacy@techcareeradda.com<br />
                 <strong>Telegram:</strong> <a href="https://t.me/develope_support" className="text-blue-600 hover:underline">@develope_support</a>
               </p>
             </div>

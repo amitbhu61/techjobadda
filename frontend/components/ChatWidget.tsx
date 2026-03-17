@@ -231,7 +231,7 @@ export default function ChatWidget() {
       {isAdmin ? null : (
         <>
           {/* Chat Button */}
-          <div className="fixed bottom-6 right-6 z-50 group flex items-center gap-3 flex-row-reverse">
+          <div className="fixed bottom-36 right-4 sm:right-6 sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 z-50 group flex items-center gap-3 flex-row-reverse">
             {/* Text Label - Outside Circle (Right side) */}
             {!isOpen && (
               <div className="flex flex-col items-start">
