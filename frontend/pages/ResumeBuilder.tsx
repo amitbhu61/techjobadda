@@ -701,6 +701,7 @@ const ResumeBuilder: React.FC = () => {
   
   const resumeRef = useRef<HTMLDivElement>(null);
   const templateRailRef = React.useRef<HTMLDivElement | null>(null);
+  const professionRef = React.useRef<HTMLDivElement>(null);
   const [activeSection, setActiveSection] = useState('personal');
   const [resumeTemplate, setResumeTemplate] = useState('classic');
   const [templateFocusIndex, setTemplateFocusIndex] = useState(0);
@@ -822,6 +823,69 @@ const ResumeBuilder: React.FC = () => {
   const [filteredSkills, setFilteredSkills] = useState<ReturnType<typeof getSkillSuggestions>>([]);
   const [softSkillsInput, setSoftSkillsInput] = useState(''); // single soft skill term now
   const [filteredSoftSkills, setFilteredSoftSkills] = useState<ReturnType<typeof getSkillSuggestions>>([]);
+
+  // Profession searchable input state
+  const [professionInput, setProfessionInput] = useState(resumeData.personalInfo.profession || '');
+  const [professionOpen, setProfessionOpen] = useState(false);
+
+  // Flat list of all professions for search
+  const ALL_PROFESSIONS = React.useMemo(() => [
+    'Software Engineer','Full Stack Developer','Frontend Developer','Backend Developer','Mobile App Developer',
+    'DevOps Engineer','Data Scientist','Data Analyst','Machine Learning Engineer','Cloud Architect',
+    'Cybersecurity Analyst','QA Engineer','Systems Administrator','Network Engineer','Database Administrator',
+    'AI/ML Engineer','Blockchain Developer','Technical Lead','Engineering Manager','Chief Technology Officer (CTO)',
+    'Product Manager','Project Manager','Business Analyst','Operations Manager','General Manager',
+    'Chief Executive Officer (CEO)','Chief Operating Officer (COO)','Chief Financial Officer (CFO)',
+    'Consultant','Strategy Analyst','Entrepreneur',
+    'Marketing Manager','Digital Marketing Specialist','SEO Specialist','Content Marketer',
+    'Social Media Manager','Sales Manager','Account Executive','Business Development Manager',
+    'Brand Manager','Chief Marketing Officer (CMO)',
+    'UI/UX Designer','Graphic Designer','Product Designer','Creative Director','Art Director',
+    'Motion Designer','Video Editor','Photographer','Content Creator',
+    'Financial Analyst','Accountant','Investment Banker','Auditor','Tax Consultant',
+    'Risk Analyst','Portfolio Manager','Controller',
+    'HR Manager','HR Generalist','Recruiter','Talent Acquisition Specialist',
+    'Training Coordinator','Chief HR Officer (CHRO)',
+    'Doctor/Physician','Nurse','Pharmacist','Medical Researcher','Healthcare Administrator',
+    'Physical Therapist','Dentist','Psychologist',
+    'Teacher','Professor','Education Consultant','Academic Counselor','Curriculum Developer','School Administrator',
+    'Lawyer/Attorney','Legal Counsel','Paralegal','Compliance Officer','Legal Analyst',
+    'Customer Success Manager','Technical Writer','Research Scientist','Supply Chain Manager',
+    'Logistics Coordinator','Real Estate Agent','Architect','Civil Engineer','Mechanical Engineer',
+    'Electrical Engineer','Journalist','Public Relations Specialist','Event Planner',
+    'Administrative Assistant','Executive Assistant','Fresher/Entry Level','Intern',
+  ], []);
+
+  const filteredProfessions = React.useMemo(() => {
+    const q = professionInput.trim().toLowerCase();
+    if (!q) return ALL_PROFESSIONS;
+    return ALL_PROFESSIONS.filter(p => p.toLowerCase().includes(q));
+  }, [professionInput, ALL_PROFESSIONS]);
+
+  const selectProfession = (val: string) => {
+    setProfessionInput(val);
+    setProfessionOpen(false);
+    setResumeData(prev => ({ ...prev, personalInfo: { ...prev.personalInfo, profession: val } }));
+  };
+
+  // Sync professionInput when resumeData changes externally (import/restore)
+  useEffect(() => {
+    if (resumeData.personalInfo.profession && resumeData.personalInfo.profession !== professionInput) {
+      setProfessionInput(resumeData.personalInfo.profession);
+    }
+  }, [resumeData.personalInfo.profession]); // eslint-disable-line
+
+  // Close profession dropdown on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (professionRef.current && !professionRef.current.contains(e.target as Node)) {
+        setProfessionOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
   // sync initial soft skills once (after possible localStorage restore)
   useEffect(() => {
     setSoftSkillsInput(resumeData.softSkills?.join(', ') || '');
@@ -1810,163 +1874,76 @@ const ResumeBuilder: React.FC = () => {
                         />
                       </div>
                       
-                      <div className="space-y-2">
+                      <div className="space-y-2" ref={professionRef}>
                         <label htmlFor="profession" className="block text-sm font-semibold text-gray-800 mb-1">
                           Profession <span className="text-red-500">*</span>
                         </label>
-                        <select
-                          id="profession"
-                          className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-900 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-200 bg-white hover:border-gray-300 focus:outline-none"
-                          value={resumeData.personalInfo.profession}
-                          onChange={(e) => {
-                            setResumeData(prev => ({
-                              ...prev,
-                              personalInfo: {
-                                ...prev.personalInfo,
-                                profession: e.target.value,
-                              },
-                            }));
-                          }}
-                        >
-                          <option value="">Select your profession</option>
-                          <optgroup label="Technology & Engineering">
-                            <option value="Software Engineer">Software Engineer</option>
-                            <option value="Full Stack Developer">Full Stack Developer</option>
-                            <option value="Frontend Developer">Frontend Developer</option>
-                            <option value="Backend Developer">Backend Developer</option>
-                            <option value="Mobile App Developer">Mobile App Developer</option>
-                            <option value="DevOps Engineer">DevOps Engineer</option>
-                            <option value="Data Scientist">Data Scientist</option>
-                            <option value="Data Analyst">Data Analyst</option>
-                            <option value="Machine Learning Engineer">Machine Learning Engineer</option>
-                            <option value="Cloud Architect">Cloud Architect</option>
-                            <option value="Cybersecurity Analyst">Cybersecurity Analyst</option>
-                            <option value="QA Engineer">QA Engineer</option>
-                            <option value="Systems Administrator">Systems Administrator</option>
-                            <option value="Network Engineer">Network Engineer</option>
-                            <option value="Database Administrator">Database Administrator</option>
-                            <option value="AI/ML Engineer">AI/ML Engineer</option>
-                            <option value="Blockchain Developer">Blockchain Developer</option>
-                            <option value="Technical Lead">Technical Lead</option>
-                            <option value="Engineering Manager">Engineering Manager</option>
-                            <option value="CTO">Chief Technology Officer (CTO)</option>
-                          </optgroup>
-                          <optgroup label="Business & Management">
-                            <option value="Product Manager">Product Manager</option>
-                            <option value="Project Manager">Project Manager</option>
-                            <option value="Business Analyst">Business Analyst</option>
-                            <option value="Operations Manager">Operations Manager</option>
-                            <option value="General Manager">General Manager</option>
-                            <option value="CEO">Chief Executive Officer (CEO)</option>
-                            <option value="COO">Chief Operating Officer (COO)</option>
-                            <option value="CFO">Chief Financial Officer (CFO)</option>
-                            <option value="Consultant">Consultant</option>
-                            <option value="Strategy Analyst">Strategy Analyst</option>
-                            <option value="Entrepreneur">Entrepreneur</option>
-                          </optgroup>
-                          <optgroup label="Marketing & Sales">
-                            <option value="Marketing Manager">Marketing Manager</option>
-                            <option value="Digital Marketing Specialist">Digital Marketing Specialist</option>
-                            <option value="SEO Specialist">SEO Specialist</option>
-                            <option value="Content Marketer">Content Marketer</option>
-                            <option value="Social Media Manager">Social Media Manager</option>
-                            <option value="Sales Manager">Sales Manager</option>
-                            <option value="Account Executive">Account Executive</option>
-                            <option value="Business Development Manager">Business Development Manager</option>
-                            <option value="Brand Manager">Brand Manager</option>
-                            <option value="CMO">Chief Marketing Officer (CMO)</option>
-                          </optgroup>
-                          <optgroup label="Design & Creative">
-                            <option value="UI/UX Designer">UI/UX Designer</option>
-                            <option value="Graphic Designer">Graphic Designer</option>
-                            <option value="Product Designer">Product Designer</option>
-                            <option value="Creative Director">Creative Director</option>
-                            <option value="Art Director">Art Director</option>
-                            <option value="Motion Designer">Motion Designer</option>
-                            <option value="Video Editor">Video Editor</option>
-                            <option value="Photographer">Photographer</option>
-                            <option value="Content Creator">Content Creator</option>
-                          </optgroup>
-                          <optgroup label="Finance & Accounting">
-                            <option value="Financial Analyst">Financial Analyst</option>
-                            <option value="Accountant">Accountant</option>
-                            <option value="Investment Banker">Investment Banker</option>
-                            <option value="Auditor">Auditor</option>
-                            <option value="Tax Consultant">Tax Consultant</option>
-                            <option value="Risk Analyst">Risk Analyst</option>
-                            <option value="Portfolio Manager">Portfolio Manager</option>
-                            <option value="Controller">Controller</option>
-                          </optgroup>
-                          <optgroup label="Human Resources">
-                            <option value="HR Manager">HR Manager</option>
-                            <option value="HR Generalist">HR Generalist</option>
-                            <option value="Recruiter">Recruiter</option>
-                            <option value="Talent Acquisition Specialist">Talent Acquisition Specialist</option>
-                            <option value="Training Coordinator">Training Coordinator</option>
-                            <option value="CHRO">Chief HR Officer (CHRO)</option>
-                          </optgroup>
-                          <optgroup label="Healthcare & Medical">
-                            <option value="Doctor/Physician">Doctor/Physician</option>
-                            <option value="Nurse">Nurse</option>
-                            <option value="Pharmacist">Pharmacist</option>
-                            <option value="Medical Researcher">Medical Researcher</option>
-                            <option value="Healthcare Administrator">Healthcare Administrator</option>
-                            <option value="Physical Therapist">Physical Therapist</option>
-                            <option value="Dentist">Dentist</option>
-                            <option value="Psychologist">Psychologist</option>
-                          </optgroup>
-                          <optgroup label="Education">
-                            <option value="Teacher">Teacher</option>
-                            <option value="Professor">Professor</option>
-                            <option value="Education Consultant">Education Consultant</option>
-                            <option value="Academic Counselor">Academic Counselor</option>
-                            <option value="Curriculum Developer">Curriculum Developer</option>
-                            <option value="School Administrator">School Administrator</option>
-                          </optgroup>
-                          <optgroup label="Legal">
-                            <option value="Lawyer/Attorney">Lawyer/Attorney</option>
-                            <option value="Legal Counsel">Legal Counsel</option>
-                            <option value="Paralegal">Paralegal</option>
-                            <option value="Compliance Officer">Compliance Officer</option>
-                            <option value="Legal Analyst">Legal Analyst</option>
-                          </optgroup>
-                          <optgroup label="Other Professions">
-                            <option value="Customer Success Manager">Customer Success Manager</option>
-                            <option value="Technical Writer">Technical Writer</option>
-                            <option value="Research Scientist">Research Scientist</option>
-                            <option value="Supply Chain Manager">Supply Chain Manager</option>
-                            <option value="Logistics Coordinator">Logistics Coordinator</option>
-                            <option value="Real Estate Agent">Real Estate Agent</option>
-                            <option value="Architect">Architect</option>
-                            <option value="Civil Engineer">Civil Engineer</option>
-                            <option value="Mechanical Engineer">Mechanical Engineer</option>
-                            <option value="Electrical Engineer">Electrical Engineer</option>
-                            <option value="Journalist">Journalist</option>
-                            <option value="Public Relations Specialist">Public Relations Specialist</option>
-                            <option value="Event Planner">Event Planner</option>
-                            <option value="Administrative Assistant">Administrative Assistant</option>
-                            <option value="Executive Assistant">Executive Assistant</option>
-                            <option value="Fresher/Entry Level">Fresher/Entry Level</option>
-                            <option value="Intern">Intern</option>
-                            <option value="Other">Other</option>
-                          </optgroup>
-                        </select>
-                        {resumeData.personalInfo.profession === 'Other' && (
+                        <div className="relative">
                           <input
+                            id="profession"
                             type="text"
-                            placeholder="Enter your profession"
-                            className="w-full mt-2 border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-200 bg-white hover:border-gray-300 focus:outline-none"
+                            placeholder="Search or type your profession..."
+                            className="w-full border-2 border-gray-200 rounded-xl px-4 py-3 pr-10 text-gray-900 placeholder-gray-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-200 bg-white hover:border-gray-300 focus:outline-none"
+                            value={professionInput}
                             onChange={(e) => {
+                              setProfessionInput(e.target.value);
+                              setProfessionOpen(true);
+                              // Also update resumeData live so custom text is saved
                               setResumeData(prev => ({
                                 ...prev,
-                                personalInfo: {
-                                  ...prev.personalInfo,
-                                  profession: e.target.value || 'Other',
-                                },
+                                personalInfo: { ...prev.personalInfo, profession: e.target.value },
                               }));
                             }}
+                            onFocus={() => setProfessionOpen(true)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                e.preventDefault();
+                                if (filteredProfessions.length > 0) {
+                                  selectProfession(filteredProfessions[0]);
+                                } else {
+                                  setProfessionOpen(false);
+                                }
+                              }
+                              if (e.key === 'Escape') {
+                                setProfessionOpen(false);
+                              }
+                            }}
+                            autoComplete="off"
                           />
-                        )}
+                          {/* Chevron icon */}
+                          <button
+                            type="button"
+                            tabIndex={-1}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                            onClick={() => setProfessionOpen(o => !o)}
+                          >
+                            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" d={professionOpen ? 'M5 15l7-7 7 7' : 'M19 9l-7 7-7-7'} />
+                            </svg>
+                          </button>
+                          {/* Dropdown suggestions */}
+                          {professionOpen && (
+                            <ul className="absolute z-50 left-0 right-0 mt-1 max-h-60 overflow-y-auto bg-white border border-gray-200 rounded-xl shadow-lg">
+                              {filteredProfessions.length > 0 ? (
+                                filteredProfessions.map((p) => (
+                                  <li
+                                    key={p}
+                                    className={`px-4 py-2.5 cursor-pointer text-sm transition-colors hover:bg-blue-50 hover:text-blue-700 ${
+                                      resumeData.personalInfo.profession === p ? 'bg-blue-50 text-blue-700 font-medium' : 'text-gray-800'
+                                    }`}
+                                    onMouseDown={(e) => { e.preventDefault(); selectProfession(p); }}
+                                  >
+                                    {p}
+                                  </li>
+                                ))
+                              ) : (
+                                <li className="px-4 py-3 text-sm text-gray-500">
+                                  No match found — your custom entry <span className="font-semibold text-gray-700">"{professionInput}"</span> will be used
+                                </li>
+                              )}
+                            </ul>
+                          )}
+                        </div>
                       </div>
                       
                       <div className="space-y-2">
