@@ -2,6 +2,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import ChatWidget from '../components/ChatWidget';
+import RouteSeo from './components/RouteSeo';
 import Home from '../pages/Home';
 import Jobs from '../pages/Jobs';
 import JobDetail from '../pages/JobDetail';
@@ -31,6 +32,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-50 text-gray-900 flex flex-col">
+      <RouteSeo />
       {!isAdminPage && <Header />}
       <main className="flex-1">
         <Routes>

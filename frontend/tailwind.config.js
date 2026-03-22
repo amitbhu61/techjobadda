@@ -9,7 +9,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // CareerAdda Brand Colors - Professional & Modern
+        // Techcareeradda brand colors - professional and modern
         'cl-primary': {
           50: '#f0f4ff',
           100: '#e0e7ff',

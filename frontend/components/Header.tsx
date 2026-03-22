@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import CareerAddaLogo from './CareerAddaLogo';
+import TechcareeraddaLogo from './TechcareeraddaLogo';
 
 interface User {
   id: number;
@@ -75,7 +75,7 @@ export default function Header() {
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="group hover:opacity-90 transition-opacity duration-200">
-            <CareerAddaLogo variant="horizontal" size="md" mode="light" />
+            <TechcareeraddaLogo variant="horizontal" size="md" mode="light" />
           </Link>
 
           {/* Desktop Navigation */}

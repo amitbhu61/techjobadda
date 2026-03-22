@@ -172,7 +172,7 @@ export default function ChatWidget() {
 
       // Send welcome message
       await addDoc(collection(db, 'chatSessions', sessionRef.id, 'messages'), {
-        text: `Hi ${guestInfo.name}! 👋 Welcome to Tech Job Adda support. How can we help you today?`,
+        text: `Hi ${guestInfo.name}! 👋 Welcome to Techcareeradda support. How can we help you today?`,
         sender: 'admin',
         timestamp: serverTimestamp(),
         read: false
@@ -280,7 +280,7 @@ export default function ChatWidget() {
                   </svg>
                 </div>
                 <div>
-                  <h3 className="font-semibold">Tech Job Adda</h3>
+                  <h3 className="font-semibold">Techcareeradda</h3>
                   <p className="text-xs text-white/80">We typically reply within minutes</p>
                 </div>
               </div>

@@ -27,7 +27,7 @@ export default function PrivacyPolicy() {
               Introduction
             </h2>
             <p className="text-gray-600 leading-relaxed">
-              Welcome to <strong>TechCareerAdda</strong>. We respect your privacy and are committed to protecting your personal data. 
+              Welcome to <strong>Techcareeradda</strong>. We respect your privacy and are committed to protecting your personal data. 
               This Privacy Policy explains how we collect, use, and safeguard your information when you use our website and services.
             </p>
           </section>
@@ -162,7 +162,7 @@ export default function PrivacyPolicy() {
             <div className="mt-4 bg-gray-50 rounded-xl p-4">
               <p className="text-gray-700">
                 <strong>Email:</strong> privacy@techcareeradda.com<br />
-                <strong>Telegram:</strong> <a href="https://t.me/develope_support" className="text-blue-600 hover:underline">@develope_support</a>
+                <strong>Telegram:</strong> <a href="https://t.me/techjobadda" className="text-blue-600 hover:underline">@techjobadda</a>
               </p>
             </div>
           </section>

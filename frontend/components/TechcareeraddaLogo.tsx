@@ -1,12 +1,12 @@
 /**
- * CareerAdda Logo Component
- * Professional career platform logo with integrated CA monogram
+ * Techcareeradda logo component.
+ * Professional career platform logo with integrated monogram.
  * Colors: Blue (#0052CC), Orange (#FF9500)
  * Variants: icon, horizontal, stacked
  * Fully responsive across all devices (mobile, tablet, desktop)
  */
 
-interface CareerAddaLogoProps {
+interface TechcareeraddaLogoProps {
   variant?: 'icon' | 'horizontal' | 'stacked';
   size?: 'sm' | 'md' | 'lg' | 'xl' | 'responsive';
   mode?: 'light' | 'dark';
@@ -113,7 +113,7 @@ function LogoText({ size = 20 }: { size?: number | string }) {
         fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif', 
         letterSpacing: '-0.5px'
       }}>
-        Career
+        Tech
       </span>
       <span style={{ 
         ...textStyle,
@@ -122,13 +122,13 @@ function LogoText({ size = 20 }: { size?: number | string }) {
         fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, sans-serif', 
         letterSpacing: '-0.5px'
       }}>
-        Adda
+        careeradda
       </span>
     </div>
   );
 }
 
-export default function CareerAddaLogo({ variant = 'horizontal', size = 'md', className = '' }: CareerAddaLogoProps) {
+export default function TechcareeraddaLogo({ variant = 'horizontal', size = 'md', className = '' }: TechcareeraddaLogoProps) {
   const dims = sizeMap[size as keyof typeof sizeMap] || sizeMap.md;
   const iconSize = dims.icon;
   const textSize = dims.text;

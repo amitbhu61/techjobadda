@@ -24,4 +24,3 @@ if (rootElement) {
 } else {
   console.error('Root element not found');
 }
-// The index.css file is imported to apply global styles to the application.

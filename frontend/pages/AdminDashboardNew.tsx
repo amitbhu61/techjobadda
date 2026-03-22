@@ -549,7 +549,7 @@ export default function AdminDashboard() {
               <div className="w-10 h-10 bg-gradient-to-r from-blue-500 to-indigo-600 rounded-lg flex items-center justify-center">
                 <span className="text-white font-bold text-lg">T</span>
               </div>
-              {!sidebarCollapsed && <span className="text-white font-semibold">CareerAdda</span>}
+              {!sidebarCollapsed && <span className="text-white font-semibold">Techcareeradda</span>}
             </div>
             {/* Mobile close button */}
             <button 

@@ -1,7 +1,7 @@
-# CareerAdda Professional Design System
+# Techcareeradda Professional Design System
 
 ## Overview
-This document defines the unified design system for the CareerAdda application, ensuring consistency and professional appearance across all pages and components.
+This document defines the unified design system for the Techcareeradda application, ensuring consistency and professional appearance across all pages and components.
 
 ---
 
@@ -357,7 +357,7 @@ Effect: Opacity 1 → 0.5 → 1
 
 ## Maintenance Notes
 
-- Always use `cl-*` prefixed Tailwind classes for CareerAdda brand colors
+- Always use `cl-*` prefixed Tailwind classes for Techcareeradda brand colors
 - Never mix gradient colors - stick to Primary + Accent gradient
 - Maintain consistent shadow depths throughout
 - Test all components on mobile, tablet, and desktop views

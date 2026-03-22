@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import ReferralRequestForm from '../components/ReferralRequestForm';
+import Seo from '../src/components/Seo';
+import { SITE_LEGAL_NAME, SITE_NAME, toAbsoluteUrl } from '../src/seo/site';
 
 interface JobPosting {
   id: number;
@@ -20,6 +22,21 @@ interface JobPosting {
   referrerId?: number;
   applyUrl?: string;
   sourceUrl?: string;
+}
+
+function mapEmploymentType(jobType?: string) {
+  switch (jobType?.toUpperCase()) {
+    case 'FULL_TIME':
+      return 'FULL_TIME';
+    case 'PART_TIME':
+      return 'PART_TIME';
+    case 'CONTRACT':
+      return 'CONTRACTOR';
+    case 'INTERN':
+      return 'INTERN';
+    default:
+      return 'OTHER';
+  }
 }
 
 export default function JobDetail() {
@@ -199,16 +216,48 @@ export default function JobDetail() {
 
   return (
     <>
-      {/* SEO Meta Tags */}
-      <div style={{ display: 'none' }}>
-        <title>{job.title} at {job.company} - CareerAdda</title>
-        <meta name="description" content={`${job.title} position at ${job.company} in ${job.location}. ${job.description?.substring(0, 150)}...`} />
-        <meta name="keywords" content={`${job.title}, ${job.company}, ${job.location}, job, career, employment, ${job.jobType}`} />
-        <meta property="og:title" content={`${job.title} at ${job.company}`} />
-        <meta property="og:description" content={job.description?.substring(0, 200)} />
-        <meta property="og:type" content="website" />
-        <link rel="canonical" href={`/jobs/${job.id}`} />
-      </div>
+      <Seo
+        title={`${job.title} at ${job.company} | ${SITE_NAME}`}
+        description={`${job.title} role at ${job.company} in ${job.location}. ${job.description?.substring(0, 150) || ''}`.trim()}
+        keywords={`${job.title}, ${job.company}, ${job.location}, ${job.jobType}, job, career, employment`}
+        path={`/jobs/${job.id}`}
+        type="article"
+        structuredData={{
+          '@context': 'https://schema.org',
+          '@type': 'JobPosting',
+          title: job.title,
+          description: job.description,
+          datePosted: job.postedDate,
+          employmentType: mapEmploymentType(job.jobType),
+          identifier: {
+            '@type': 'PropertyValue',
+            name: SITE_LEGAL_NAME,
+            value: String(job.id),
+          },
+          hiringOrganization: {
+            '@type': 'Organization',
+            name: job.company || SITE_LEGAL_NAME,
+            sameAs: toAbsoluteUrl('/'),
+          },
+          jobLocation: job.location
+            ? {
+                '@type': 'Place',
+                address: {
+                  '@type': 'PostalAddress',
+                  addressLocality: job.location,
+                },
+              }
+            : undefined,
+          applicantLocationRequirements: job.location
+            ? {
+                '@type': 'Country',
+                name: job.location,
+              }
+            : undefined,
+          directApply: Boolean(job.applyUrl),
+          url: toAbsoluteUrl(`/jobs/${job.id}`),
+        }}
+      />
 
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
         {/* Header Section */}
