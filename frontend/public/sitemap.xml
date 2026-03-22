@@ -47,11 +47,11 @@
   </url>
   <url>
     <loc>https://www.techcareeradda.com/tools/pdf-compressor</loc>
-    <changefreq>weekly</changefreq>
+    <changefreq>weekly</changefreq>s
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.techcareeradda.com/tools/image-to-pdf</loc>
+    <loc>https://www.techcareeradda.com/tools/image-to-pdf</loc> 
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -110,4 +110,33 @@
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
+  <url>
+  <loc>https://www.techcareeradda.com/blog/ats-resume-kaise-banaye</loc>
+  <changefreq>weekly</changefreq>
+  <priority>0.8</priority>
+</url>
+
+<url>
+  <loc>https://www.techcareeradda.com/blog/fresher-job-kaise-mile</loc>
+  <changefreq>weekly</changefreq>
+  <priority>0.8</priority>
+</url>
+
+<url>
+  <loc>https://www.techcareeradda.com/blog/interview-questions-for-freshers</loc>
+  <changefreq>weekly</changefreq>
+  <priority>0.8</priority>
+</url>
+
+<url>
+  <loc>https://www.techcareeradda.com/blog/work-from-home-jobs-for-freshers</loc>
+  <changefreq>weekly</changefreq>
+  <priority>0.8</priority>
+</url>
+
+<url>
+  <loc>https://www.techcareeradda.com/blog/career-advice-for-freshers</loc>
+  <changefreq>weekly</changefreq>
+  <priority>0.8</priority>
+</url>
 </urlset>

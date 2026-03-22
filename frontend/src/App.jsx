@@ -24,6 +24,10 @@ import PdfToImage from '../pages/tools/PdfToImage';
 import PrivacyPolicy from '../pages/PrivacyPolicy';
 import TermsOfService from '../pages/TermsOfService';
 import CareerAdvice from '../pages/CareerAdvice';
+import BlogAtsResumeKaiseBanaye from '../pages/blog/AtsResumeKaiseBanaye';
+import BlogFresherJobKaiseMile from '../pages/blog/FresherJobKaiseMile';
+import BlogInterviewQuestions from '../pages/blog/InterviewQuestions';
+import BlogWorkFromHomeJobs from '../pages/blog/work-from-home-jobs-for-freshers';
 import { AdminRoute, ProtectedRoute } from '../components/ProtectedRoute';
 
 function App() {
@@ -52,6 +56,11 @@ function App() {
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
           <Route path="/career-advice" element={<CareerAdvice />} />
+          <Route path="/blog/ats-resume-kaise-banaye" element={<BlogAtsResumeKaiseBanaye />} />
+          <Route path="/blog/fresher-job-kaise-mile" element={<BlogFresherJobKaiseMile />} />
+          <Route path="/blog/interview-questions" element={<BlogInterviewQuestions />} />
+          <Route path="/blog/work-from-home-jobs-for-freshers" element={<BlogWorkFromHomeJobs />} />
+          <Route path="/blog/career-advice-for-freshers" element={<CareerAdvice />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route 
